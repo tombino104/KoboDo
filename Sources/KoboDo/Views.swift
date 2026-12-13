@@ -249,59 +249,108 @@ struct RunningView: View {
         let t = themes.current
         let ink = Color(hex: t.session.ink)
         let quiet = Color(hex: t.session.quiet)
-        VStack(alignment: .leading, spacing: 20) {
+        let hold = store.holdProgress
+        VStack(alignment: .leading, spacing: 14) {
             Text("Stai lavorando.")
                 .font(t.displayFont(30))
                 .foregroundStyle(ink)
+            Text("Il telefono resta lontano. Qui non c'è niente da guardare: il campo cambia troppo piano per essere visto.")
+                .font(.system(size: 13))
+                .foregroundStyle(quiet)
+                .fixedSize(horizontal: false, vertical: true)
 
-            SlowField(progress: store.progress, colors: t.session.field.map { Color(hex: $0) })
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Strata(progress: store.progress, colors: t.session.field.map { Color(hex: $0) })
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
                 .frame(maxHeight: .infinity)
                 .accessibilityHidden(true)
 
-            // Gesto volontario e deliberato: tieni premuto 2 secondi. Nessuna punizione.
-            VStack(spacing: 10) {
-                Circle()
-                    .fill(.clear)
-                    .frame(width: 48, height: 48)
-                    .glass(Circle(), theme: t, interactive: false)
-                    .opacity(store.holding ? 1 : 0.8)
-                    .onLongPressGesture(minimumDuration: 2, perform: {
-                        store.holding = false
-                        store.endEarly()
-                    }, onPressingChanged: { store.holding = $0 })
-                    .accessibilityLabel("Tieni premuto due secondi per chiudere")
-                Text(store.holding ? "Continua a tenere premuto…" : "Tieni premuto 2 secondi per chiudere")
-                    .font(.system(size: 13))
-                    .foregroundStyle(quiet)
+            // Chiusura anticipata: gesto volontario. Tieni premuto 2 secondi. Nessuna punizione.
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle().fill(.clear).frame(width: 52, height: 52)
+                        .glass(Circle(), theme: t, interactive: false)
+                    Circle().stroke(quiet.opacity(0.35), lineWidth: 2).frame(width: 52, height: 52)
+                    Circle().trim(from: 0, to: hold)
+                        .stroke(ink, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 52, height: 52)
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(ink.opacity(0.85))
+                    HoldSurface(duration: 2,
+                                onProgress: { p in
+                                    store.holdProgress = p
+                                    store.holding = p > 0
+                                },
+                                onComplete: {
+                                    store.holdProgress = 0
+                                    store.holding = false
+                                    store.endEarly()
+                                })
+                        .frame(width: 52, height: 52)
+                }
+                .scaleEffect(hold > 0 ? 1.06 : 1)
+                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: hold > 0)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Chiudi la sessione")
+                .accessibilityAction(named: "Chiudi") { store.endEarly() }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.holding ? "Continua a tenere premuto…" : "Tieni premuto per chiudere")
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(ink)
+                    Text("Due secondi. Nessuna penalità.")
+                        .font(.system(size: 12)).foregroundStyle(quiet)
+                }
             }
-            .frame(maxWidth: .infinity)
         }
     }
 }
 
-/// Strati di toni che salgono di pochi punti in tutta la sessione: troppo piano per essere visti.
-struct SlowField: View {
+/// Strati di toni dal più scuro (dietro) al più chiaro (davanti), con bordi appena ondulati e fermi.
+/// L'insieme sale di pochi punti in tutta la sessione: troppo piano per essere visto.
+struct Strata: View {
     let progress: Double
     let colors: [Color]
 
     var body: some View {
-        let n = max(colors.count, 2)
-        let shift = progress * 0.08
-        let stops: [Gradient.Stop] = colors.enumerated().map { i, c in
-            let base = Double(i) / Double(n - 1)
-            return .init(color: c, location: max(0, min(1, base - (i == 0 ? 0 : shift))))
-        }
-        ZStack {
-            LinearGradient(gradient: Gradient(stops: stops), startPoint: .top, endPoint: .bottom)
-            GeometryReader { g in
-                ForEach([0.38, 0.52, 0.63, 0.78], id: \.self) { y in
-                    Rectangle().fill(Color.white.opacity(0.05)).frame(height: 1)
-                        .position(x: g.size.width / 2, y: g.size.height * y)
+        GeometryReader { g in
+            ZStack(alignment: .bottom) {
+                (colors.first ?? .black)
+                ForEach(0..<colors.count, id: \.self) { i in
+                    let base = 1.0 - Double(i) / Double(max(colors.count, 1)) * 0.9
+                    Wave(level: min(1, base * 0.92 + progress * 0.05 * Double(i)), phase: Double(i) * 1.7)
+                        .fill(colors[i])
+                        .frame(height: g.size.height)
                 }
             }
         }
         .animation(.linear(duration: 10), value: progress)
+    }
+}
+
+/// Un bordo superiore con una dolce onda; `level` è l'altezza (0...1) del bordo.
+struct Wave: Shape {
+    var level: Double
+    var phase: Double
+    var animatableData: Double {
+        get { level }
+        set { level = newValue }
+    }
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let top = r.height * (1 - level)
+        p.move(to: CGPoint(x: 0, y: r.height))
+        p.addLine(to: CGPoint(x: 0, y: top))
+        let steps = 24
+        for k in 0...steps {
+            let x = r.width * CGFloat(k) / CGFloat(steps)
+            let y = top + CGFloat(sin(Double(k) / Double(steps) * .pi * 2 + phase)) * 7
+            p.addLine(to: CGPoint(x: x, y: y))
+        }
+        p.addLine(to: CGPoint(x: r.width, y: r.height))
+        p.closeSubpath()
+        return p
     }
 }
 
@@ -654,4 +703,50 @@ final class DragNSView: NSView {
     private func delta(_ e: NSEvent) -> CGSize {
         CGSize(width: e.locationInWindow.x - origin.x, height: -(e.locationInWindow.y - origin.y))
     }
+}
+
+
+/// Superficie circolare che misura da quanto tempo il mouse resta premuto.
+struct HoldSurface: NSViewRepresentable {
+    var duration: Double
+    var onProgress: (Double) -> Void
+    var onComplete: () -> Void
+
+    func makeNSView(context: Context) -> HoldNSView { let v = HoldNSView(); update(v); return v }
+    func updateNSView(_ v: HoldNSView, context: Context) { update(v) }
+    private func update(_ v: HoldNSView) {
+        v.duration = duration; v.onProgress = onProgress; v.onComplete = onComplete
+    }
+}
+
+final class HoldNSView: NSView {
+    var duration = 2.0
+    var onProgress: (Double) -> Void = { _ in }
+    var onComplete: () -> Void = { }
+    private var timer: Timer?
+    private var t0 = Date()
+
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let p = convert(point, from: superview)
+        return hypot(p.x - bounds.midX, p.y - bounds.midY) <= bounds.width / 2 ? self : nil
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        t0 = Date()
+        timer?.invalidate()
+        let tm = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            let p = min(1, Date().timeIntervalSince(self.t0) / self.duration)
+            self.onProgress(p)
+            if p >= 1 { self.stop(); self.onComplete() }
+        }
+        RunLoop.main.add(tm, forMode: .common)
+        timer = tm
+    }
+    override func mouseUp(with event: NSEvent) { stop(); onProgress(0) }
+
+    private func stop() { timer?.invalidate(); timer = nil }
+    deinit { timer?.invalidate() }
 }

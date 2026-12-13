@@ -26,6 +26,7 @@ final class Store: ObservableObject {
     @Published private(set) var updateURL: URL?
     @Published var drag: CGSize = .zero
     @Published var holding = false
+    @Published var holdProgress: Double = 0
     @Published var soundEnabled: Bool {
         didSet { UserDefaults.standard.set(soundEnabled, forKey: "soundEnabled") }
     }
