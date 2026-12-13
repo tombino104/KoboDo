@@ -183,6 +183,8 @@ struct IdleView: View {
     }
 
     /// Il rito: posare il sasso nella conca, come si posa il telefono.
+    /// Il sasso si sposta con `offset` (non cambia il layout) e il gesto lavora in coordinate globali,
+    /// così la traslazione non dipende dalla posizione del sasso che si sta muovendo.
     private func rite(_ t: Theme, _ drag: CGSize) -> some View {
         let dragging = drag != .zero
         return ZStack(alignment: .topLeading) {
@@ -191,30 +193,26 @@ struct IdleView: View {
                 .shadow(color: .white.opacity(t.isDark ? 0.04 : 0.7), radius: 0, x: 0, y: 1)
                 .frame(width: 108, height: 108)
                 .scaleEffect(dragging ? 1.04 : 1)
-                .position(basin)
+                .offset(x: basin.x - 54, y: basin.y - 54)
+                .allowsHitTesting(false)
             ForEach(0..<3, id: \.self) { i in
                 Circle().fill(t.quiet.opacity(0.55)).frame(width: 4, height: 4)
-                    .position(x: 136, y: 110 + CGFloat(i) * 11)
+                    .offset(x: 134, y: 108 + CGFloat(i) * 11)
+                    .allowsHitTesting(false)
             }
             ZStack {
+                Circle().fill(.clear).frame(width: 56, height: 56)
+                    .glass(Circle(), theme: t, interactive: false)
                 Circle().fill(t.ink).frame(width: 6, height: 6)
-            }
-            .frame(width: 56, height: 56)
-            .glass(Circle(), theme: t, interactive: false)
-            .scaleEffect(dragging ? 1.1 : 1)
-            .position(x: stoneHome.x + drag.width, y: stoneHome.y + drag.height)
-            .gesture(
-                DragGesture(minimumDistance: 0, coordinateSpace: .named("rite"))
-                    .onChanged { v in
-                        withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.9)) {
-                            store.drag = v.translation
-                        }
-                    }
-                    .onEnded { v in
-                        let x = stoneHome.x + v.translation.width
-                        let y = stoneHome.y + v.translation.height
-                        if hypot(x - basin.x, y - basin.y) < 34 {
-                            // Il sasso si posa nella conca, poi inizia la sessione.
+                // Strato AppKit che raccoglie il mouse sopra il vetro: più affidabile dei gesti SwiftUI nel popover.
+                DragSurface(
+                    onChange: { d in
+                        withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.9)) { store.drag = d }
+                    },
+                    onEnd: { d in
+                        let x = stoneHome.x + d.width
+                        let y = stoneHome.y + d.height
+                        if hypot(x - basin.x, y - basin.y) < 40 {
                             withAnimation(.smooth(duration: 0.28)) {
                                 store.drag = CGSize(width: basin.x - stoneHome.x, height: basin.y - stoneHome.y)
                             }
@@ -227,12 +225,17 @@ struct IdleView: View {
                             withAnimation(.spring(response: 0.45, dampingFraction: 0.68)) { store.drag = .zero }
                         }
                     }
-            )
+                )
+                .frame(width: 64, height: 64)
+            }
+            .frame(width: 64, height: 64)
+            .scaleEffect(dragging ? 1.1 : 1)
+            .offset(x: stoneHome.x - 32 + drag.width, y: stoneHome.y - 32 + drag.height)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Sasso: posalo nella conca per iniziare")
             .accessibilityAction(named: "Inizia") { store.start(store.mode) }
         }
-        .frame(width: 272, height: 210)
-        .coordinateSpace(name: "rite")
+        .frame(width: 272, height: 210, alignment: .topLeading)
     }
 }
 
@@ -525,9 +528,19 @@ struct SettingsView: View {
                 }
             }
 
-            Text("Uso personale, non commerciale. Un'app che lavora per diventare inutile.")
-                .font(.system(size: 12))
-                .foregroundStyle(t.quiet)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("KoboDo \(AppInfo.version)")
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(t.ink)
+                    Spacer()
+                    Button(store.updateMessage ?? "Controlla aggiornamenti") { store.checkForUpdates() }
+                        .buttonStyle(PressStyle())
+                        .font(.system(size: 12))
+                        .foregroundStyle(store.updateURL != nil ? t.accent : t.quiet)
+                }
+                Text("Uso personale, non commerciale.")
+                    .font(.system(size: 12)).foregroundStyle(t.quiet)
+            }
             NavFooter()
         }
     }
@@ -602,5 +615,43 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+
+/// Superficie circolare che traduce il mouse in uno spostamento (in punti, y verso il basso).
+struct DragSurface: NSViewRepresentable {
+    var onChange: (CGSize) -> Void
+    var onEnd: (CGSize) -> Void
+
+    func makeNSView(context: Context) -> DragNSView {
+        let v = DragNSView()
+        v.onChange = onChange; v.onEnd = onEnd
+        return v
+    }
+    func updateNSView(_ v: DragNSView, context: Context) {
+        v.onChange = onChange; v.onEnd = onEnd
+    }
+}
+
+final class DragNSView: NSView {
+    var onChange: (CGSize) -> Void = { _ in }
+    var onEnd: (CGSize) -> Void = { _ in }
+    private var origin: NSPoint = .zero
+
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let p = convert(point, from: superview)
+        let c = NSPoint(x: bounds.midX, y: bounds.midY)
+        return hypot(p.x - c.x, p.y - c.y) <= bounds.width / 2 ? self : nil
+    }
+    override func mouseDown(with event: NSEvent) { origin = event.locationInWindow }
+    override func mouseDragged(with event: NSEvent) { onChange(delta(event)) }
+    override func mouseUp(with event: NSEvent) { onEnd(delta(event)) }
+
+    private func delta(_ e: NSEvent) -> CGSize {
+        CGSize(width: e.locationInWindow.x - origin.x, height: -(e.locationInWindow.y - origin.y))
     }
 }

@@ -22,6 +22,8 @@ final class Store: ObservableObject {
     @Published var launchAtLogin: Bool = false
     @Published var launchNote: String?
     @Published var confirmErase = false
+    @Published private(set) var updateMessage: String?
+    @Published private(set) var updateURL: URL?
     @Published var drag: CGSize = .zero
     @Published var holding = false
     @Published var soundEnabled: Bool {
@@ -58,6 +60,32 @@ final class Store: ObservableObject {
                 self.openedAt = Date()
                 if self.screen != .welcome { self.screen = .home }
                 self.confirmErase = false
+            }
+        }
+    }
+
+    // MARK: - Aggiornamenti (solo quando lo chiedi tu)
+
+    func checkForUpdates() {
+        if let url = updateURL { NSWorkspace.shared.open(url); return }
+        updateMessage = "Controllo…"
+        Task {
+            do {
+                let url = URL(string: "https://api.github.com/repos/tombino104/KoboDo/releases/latest")!
+                var req = URLRequest(url: url)
+                req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+                let (data, _) = try await URLSession.shared.data(for: req)
+                struct R: Decodable { var tag_name: String; var html_url: String }
+                let r = try JSONDecoder().decode(R.self, from: data)
+                let latest = r.tag_name.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
+                if latest.compare(AppInfo.version, options: .numeric) == .orderedDescending {
+                    updateURL = URL(string: r.html_url)
+                    updateMessage = "Scarica \(latest)"
+                } else {
+                    updateMessage = "Sei aggiornato"
+                }
+            } catch {
+                updateMessage = "Controllo non riuscito"
             }
         }
     }
