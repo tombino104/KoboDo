@@ -133,7 +133,7 @@ struct GlassControl<S: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
-            content.glassEffect(.regular.tint(Color(hex: theme.glass.fill)).interactive(), in: shape)
+            content.glassEffect(.regular.interactive(), in: shape)
         } else {
             content
                 .background(shape.fill(.ultraThinMaterial))
@@ -146,5 +146,36 @@ struct GlassControl<S: Shape>: ViewModifier {
 extension View {
     func glass<S: Shape>(_ shape: S, theme: Theme) -> some View {
         modifier(GlassControl(shape: shape, theme: theme))
+    }
+}
+
+/// Sfondo del popover: carta con macchie di colore sfocate e ferme. Dà al vetro qualcosa da rifrangere.
+struct Backdrop: View {
+    let theme: Theme
+    let session: Bool
+
+    var body: some View {
+        let dark = theme.isDark
+        ZStack {
+            Rectangle().fill(theme.paper)
+            Circle().fill(theme.accent.opacity(dark ? 0.30 : 0.34)).frame(width: 220, height: 220)
+                .blur(radius: 46).offset(x: -110, y: -170)
+            Circle().fill(Color(hex: theme.colors.paperBottom).opacity(dark ? 0.9 : 1)).frame(width: 260, height: 260)
+                .blur(radius: 50).offset(x: 120, y: 190)
+            Circle().fill(Color.white.opacity(dark ? 0.07 : 0.55)).frame(width: 150, height: 150)
+                .blur(radius: 36).offset(x: 70, y: -40)
+            Rectangle().fill(Color(hex: theme.session.paper)).opacity(session ? 1 : 0)
+        }
+        .clipped()
+        .ignoresSafeArea()
+    }
+}
+
+/// Pressione con una piccola molla: il gesto si sente senza muovere nulla da solo.
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.65), value: configuration.isPressed)
     }
 }

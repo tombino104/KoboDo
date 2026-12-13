@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import ServiceManagement
 
 @MainActor
 final class Store: ObservableObject {
@@ -8,8 +9,14 @@ final class Store: ObservableObject {
     /// Avanza lentamente (ogni 10 s): guardarlo non deve dare nulla.
     @Published private(set) var progress: Double = 0
     // Stato della UI (niente @State: i macro SwiftUI richiedono Xcode completo)
-    @Published var screen: Screen = .home
-    @Published var mode: Mode = .breve
+    @Published var screen: Screen = UserDefaults.standard.bool(forKey: "onboarded") ? .home : .welcome
+    /// Modalità predefinita: si ricorda l'ultima scelta.
+    @Published var mode: Mode = Mode(rawValue: UserDefaults.standard.string(forKey: "mode") ?? "") ?? .breve {
+        didSet { UserDefaults.standard.set(mode.rawValue, forKey: "mode") }
+    }
+    @Published var launchAtLogin: Bool = false
+    @Published var launchNote: String?
+    @Published var confirmErase = false
     @Published var drag: CGSize = .zero
     @Published var holding = false
     @Published var soundEnabled: Bool {
@@ -35,6 +42,7 @@ final class Store: ObservableObject {
             .appendingPathComponent("KoboDo", isDirectory: true)
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         fileURL = base.appendingPathComponent("sessions.json")
+        launchAtLogin = SMAppService.mainApp.status == .enabled
         load()
         // Tempo di inizio: da quando il popover si apre a quando si preme "Inizia".
         keyObserver = NotificationCenter.default.addObserver(
@@ -43,9 +51,35 @@ final class Store: ObservableObject {
             Task { @MainActor in
                 guard let self, self.phase == .idle else { return }
                 self.openedAt = Date()
-                self.screen = .home
+                if self.screen != .welcome { self.screen = .home }
+                self.confirmErase = false
             }
         }
+    }
+
+    // MARK: - Avvio all'accesso e primo avvio
+
+    func setLaunchAtLogin(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            launchNote = SMAppService.mainApp.status == .requiresApproval
+                ? "Approvalo in Impostazioni di Sistema, Elementi di login." : nil
+        } catch {
+            launchNote = "Non riuscito. Sposta KoboDo in Applicazioni e riprova."
+        }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    func finishWelcome(launchAtLogin on: Bool) {
+        setLaunchAtLogin(on)
+        UserDefaults.standard.set(true, forKey: "onboarded")
+        screen = .home
+    }
+
+    func eraseAll() {
+        records = []
+        save()
+        confirmErase = false
     }
 
     // MARK: - Sessione

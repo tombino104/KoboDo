@@ -5,26 +5,42 @@ struct RootView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var themes: ThemeStore
 
+    private var viewKey: String {
+        switch store.phase {
+        case .running: return "running"
+        case .awaitingAnswer: return "question"
+        case .idle: return "idle-\(store.screen)"
+        }
+    }
+
     var body: some View {
         let t = themes.current
         let running: Bool = { if case .running = store.phase { return true } else { return false } }()
-        Group {
-            switch store.phase {
-            case .running:
-                RunningView()
-            case .awaitingAnswer:
-                QuestionView()
-            case .idle:
-                switch store.screen {
-                case .home: IdleView()
-                case .stats: StatsView()
-                case .settings: SettingsView()
+        ZStack {
+            Group {
+                switch store.phase {
+                case .running:
+                    RunningView()
+                case .awaitingAnswer:
+                    QuestionView()
+                case .idle:
+                    switch store.screen {
+                    case .welcome: WelcomeView()
+                    case .home: IdleView()
+                    case .stats: StatsView()
+                    case .settings: SettingsView()
+                    }
                 }
             }
+            .id(viewKey)
+            .transition(.asymmetric(
+                insertion: .opacity.combined(with: .scale(scale: 0.97)).combined(with: .offset(y: 8)),
+                removal: .opacity))
         }
         .padding(24)
         .frame(width: 320, height: 520)
-        .background(running ? AnyShapeStyle(Color(hex: t.session.paper)) : AnyShapeStyle(t.paper))
+        .background(Backdrop(theme: t, session: running))
+        .animation(.smooth(duration: 0.5), value: viewKey)
         .environment(\.colorScheme, (running || t.isDark) ? .dark : .light)
     }
 }
@@ -53,9 +69,46 @@ struct NavFooter: View {
         let t = themes.current
         let on = store.screen == target
         return Button(title) { store.screen = target }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .font(.system(size: 13, weight: on ? .semibold : .regular))
             .foregroundStyle(on ? t.ink : t.quiet)
+    }
+}
+
+// MARK: - Primo avvio
+
+struct WelcomeView: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
+
+    var body: some View {
+        let t = themes.current
+        VStack(alignment: .leading, spacing: 20) {
+            Text("KoboDo")
+                .font(.system(size: 13)).foregroundStyle(t.quiet)
+            Spacer(minLength: 0)
+            Text("Vuoi che si avvii con il Mac?")
+                .font(t.displayFont(34)).foregroundStyle(t.ink)
+            Text("Vive nella barra dei menu e non ti disturba. Puoi cambiare idea nelle Impostazioni.")
+                .font(.system(size: 14)).foregroundStyle(t.quiet)
+            VStack(spacing: 12) {
+                choice("Sì, avvia con il Mac", t) { store.finishWelcome(launchAtLogin: true) }
+                choice("No, grazie", t) { store.finishWelcome(launchAtLogin: false) }
+            }
+            .padding(.top, 8)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func choice(_ title: String, _ t: Theme, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 15, weight: .semibold)).foregroundStyle(t.ink)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressStyle())
+        .glass(Capsule(), theme: t)
     }
 }
 
@@ -64,6 +117,7 @@ struct NavFooter: View {
 struct IdleView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var themes: ThemeStore
+    @Namespace private var pill
 
     private let basin = CGPoint(x: 136, y: 54)
     private let stoneHome = CGPoint(x: 136, y: 176)
@@ -96,14 +150,21 @@ struct IdleView: View {
         HStack(spacing: 0) {
             ForEach(Mode.allCases) { m in
                 let on = store.mode == m
-                Button { store.mode = m } label: {
+                Button {
+                    withAnimation(.smooth(duration: 0.35)) { store.mode = m }
+                } label: {
                     VStack(spacing: 1) {
                         Text(m.title).font(.system(size: 14, weight: .semibold))
                         Text("\(m.minutes) min").font(.system(size: 12)).foregroundStyle(t.quiet)
                     }
                     .foregroundStyle(t.ink)
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(Capsule().fill(on ? Color(hex: t.glass.selected) : .clear))
+                    .background {
+                        if on {
+                            Capsule().fill(Color(hex: t.glass.selected))
+                                .matchedGeometryEffect(id: "sel", in: pill)
+                        }
+                    }
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -117,10 +178,13 @@ struct IdleView: View {
 
     /// Il rito: posare il sasso nella conca, come si posa il telefono.
     private func rite(_ t: Theme, _ drag: CGSize) -> some View {
-        ZStack(alignment: .topLeading) {
+        let dragging = drag != .zero
+        return ZStack(alignment: .topLeading) {
             Circle().fill(t.sunken)
                 .overlay(Circle().stroke(t.hairline, lineWidth: 1))
+                .shadow(color: .white.opacity(t.isDark ? 0.04 : 0.7), radius: 0, x: 0, y: 1)
                 .frame(width: 108, height: 108)
+                .scaleEffect(dragging ? 1.04 : 1)
                 .position(basin)
             ForEach(0..<3, id: \.self) { i in
                 Circle().fill(t.quiet.opacity(0.55)).frame(width: 4, height: 4)
@@ -131,16 +195,31 @@ struct IdleView: View {
             }
             .frame(width: 56, height: 56)
             .glass(Circle(), theme: t)
+            .scaleEffect(dragging ? 1.1 : 1)
             .position(x: stoneHome.x + drag.width, y: stoneHome.y + drag.height)
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { store.drag = $0.translation }
+                    .onChanged { v in
+                        withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.9)) {
+                            store.drag = v.translation
+                        }
+                    }
                     .onEnded { v in
                         let x = stoneHome.x + v.translation.width
                         let y = stoneHome.y + v.translation.height
-                        let inBasin = hypot(x - basin.x, y - basin.y) < 34
-                        if inBasin { store.start(store.mode) }
-                        withAnimation(.easeOut(duration: 0.2)) { store.drag = .zero }
+                        if hypot(x - basin.x, y - basin.y) < 34 {
+                            // Il sasso si posa nella conca, poi inizia la sessione.
+                            withAnimation(.smooth(duration: 0.28)) {
+                                store.drag = CGSize(width: basin.x - stoneHome.x, height: basin.y - stoneHome.y)
+                            }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.34) {
+                                store.start(store.mode)
+                                var tx = Transaction(); tx.disablesAnimations = true
+                                withTransaction(tx) { store.drag = .zero }
+                            }
+                        } else {
+                            withAnimation(.spring(response: 0.45, dampingFraction: 0.68)) { store.drag = .zero }
+                        }
                     }
             )
             .accessibilityLabel("Sasso: posalo nella conca per iniziare")
@@ -253,7 +332,7 @@ struct QuestionView: View {
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .glass(Capsule(), theme: t)
     }
 }
@@ -386,24 +465,54 @@ struct SettingsView: View {
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
+                    toggleRow("Avvia con il Mac", store.launchNote ?? "Si apre da sola quando accedi.",
+                              Binding(get: { store.launchAtLogin }, set: { store.setLaunchAtLogin($0) }), t)
                     toggleRow("Suono a fine sessione", "Un tono morbido. Spento di default.", $store.soundEnabled, t)
                     toggleRow("Conta i cambi di app", "Solo se lo attivi. Tutto resta sul Mac.", $store.trackSwitches, t)
 
-                    Text("TEMA")
-                        .font(.system(size: 11, weight: .semibold)).tracking(1.1)
-                        .foregroundStyle(t.quiet)
-                        .padding(.top, 18).padding(.bottom, 6)
+                    label("MODALITÀ PREDEFINITA", t)
+                    HStack(spacing: 8) {
+                        ForEach(Mode.allCases) { m in
+                            let on = store.mode == m
+                            Button { withAnimation(.smooth(duration: 0.3)) { store.mode = m } } label: {
+                                Text("\(m.title) \(m.minutes)")
+                                    .font(.system(size: 13, weight: on ? .semibold : .regular))
+                                    .foregroundStyle(t.ink)
+                                    .frame(maxWidth: .infinity, minHeight: 36)
+                                    .background(Capsule().fill(on ? Color(hex: t.glass.selected) : .clear))
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(PressStyle())
+                            .glass(Capsule(), theme: t)
+                        }
+                    }
+
+                    label("TEMA", t)
                     ForEach(themes.themes) { th in themeRow(th, t) }
 
+                    label("DATI", t)
                     HStack(spacing: 16) {
                         Button("Cartella dati") { NSWorkspace.shared.open(store.dataFolder) }
                         Button("Ricarica temi") { themes.reload() }
-                        Button("Esci") { NSApplication.shared.terminate(nil) }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressStyle())
                     .font(.system(size: 13))
                     .foregroundStyle(t.quiet)
-                    .padding(.top, 14)
+                    Button(store.confirmErase ? "Sicuro? Tocca ancora per cancellare tutto" : "Cancella tutte le statistiche") {
+                        withAnimation(.smooth(duration: 0.25)) {
+                            if store.confirmErase { store.eraseAll() } else { store.confirmErase = true }
+                        }
+                    }
+                    .buttonStyle(PressStyle())
+                    .font(.system(size: 13))
+                    .foregroundStyle(store.confirmErase ? Color(hex: "#B5483A") : t.quiet)
+                    .padding(.top, 10)
+
+                    Button("Esci da KoboDo") { NSApplication.shared.terminate(nil) }
+                        .buttonStyle(PressStyle())
+                        .font(.system(size: 13))
+                        .foregroundStyle(t.quiet)
+                        .padding(.top, 10)
                 }
             }
 
@@ -414,12 +523,20 @@ struct SettingsView: View {
         }
     }
 
+    private func label(_ text: String, _ t: Theme) -> some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold)).tracking(1.1)
+            .foregroundStyle(t.quiet)
+            .padding(.top, 18).padding(.bottom, 8)
+    }
+
     private func toggleRow(_ title: String, _ detail: String, _ on: Binding<Bool>, _ t: Theme) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(t.ink)
                     Text(detail).font(.system(size: 13)).foregroundStyle(t.quiet)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 Toggle(title, isOn: on)
@@ -434,7 +551,7 @@ struct SettingsView: View {
 
     private func themeRow(_ th: Theme, _ t: Theme) -> some View {
         let on = themes.current.id == th.id
-        return Button { themes.selectedID = th.id } label: {
+        return Button { withAnimation(.smooth(duration: 0.5)) { themes.selectedID = th.id } } label: {
             HStack(spacing: 10) {
                 HStack(spacing: -6) {
                     Circle().fill(Color(hex: th.colors.paperTop)).frame(width: 18, height: 18)

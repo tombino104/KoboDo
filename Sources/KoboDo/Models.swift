@@ -45,5 +45,5 @@ enum Phase: Equatable {
 }
 
 enum Screen {
-    case home, stats, settings
+    case welcome, home, stats, settings
 }
