@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "defaultTheme": "carta",
+  "themes": [
+    {
+      "id": "carta",
+      "name": "Carta",
+      "appearance": "light",
+      "display": "serif",
+      "colors": {
+        "paperTop": "#F6F3EC",
+        "paperBottom": "#DED9CB",
+        "ink": "#24211D",
+        "quiet": "#66625A",
+        "hairline": "#24211D24",
+        "sunken": "#E3DFD2",
+        "accent": "#5F6F52"
+      },
+      "session": {
+        "paper": "#26241F",
+        "ink": "#E6E1D4",
+        "quiet": "#A39D8F",
+        "field": ["#2A2824", "#34322C", "#47433A", "#575246", "#6A6455"]
+      },
+      "glass": {
+        "fill": "#FFFFFF38",
+        "stroke": "#FFFFFFB8",
+        "highlight": "#FFFFFFE6",
+        "selected": "#FFFFFFD1"
+      }
+    },
+    {
+      "id": "salvia",
+      "name": "Salvia",
+      "appearance": "light",
+      "display": "serif",
+      "colors": {
+        "paperTop": "#EFF2EA",
+        "paperBottom": "#D5DBCD",
+        "ink": "#1F251D",
+        "quiet": "#586353",
+        "hairline": "#1F251D24",
+        "sunken": "#DDE3D5",
+        "accent": "#4F6B4A"
+      },
+      "session": {
+        "paper": "#212820",
+        "ink": "#DEE5D6",
+        "quiet": "#9AA595",
+        "field": ["#252C24", "#2F372D", "#3E493B", "#4E5B49", "#5F6D59"]
+      },
+      "glass": {
+        "fill": "#FFFFFF38",
+        "stroke": "#FFFFFFB8",
+        "highlight": "#FFFFFFE6",
+        "selected": "#FFFFFFD1"
+      }
+    },
+    {
+      "id": "notte",
+      "name": "Notte",
+      "appearance": "dark",
+      "display": "serif",
+      "colors": {
+        "paperTop": "#2C2A26",
+        "paperBottom": "#211F1C",
+        "ink": "#ECE7DA",
+        "quiet": "#A8A294",
+        "hairline": "#FFFFFF1F",
+        "sunken": "#1A1917",
+        "accent": "#8FA67E"
+      },
+      "session": {
+        "paper": "#171614",
+        "ink": "#DAD5C8",
+        "quiet": "#948E80",
+        "field": ["#1B1A18", "#232220", "#2D2B28", "#383631", "#45423B"]
+      },
+      "glass": {
+        "fill": "#FFFFFF14",
+        "stroke": "#FFFFFF33",
+        "highlight": "#FFFFFF40",
+        "selected": "#FFFFFF2E"
+      }
+    }
+  ]
+}

@@ -1,191 +1,455 @@
+import AppKit
 import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
 
     var body: some View {
-        VStack(spacing: 16) {
+        let t = themes.current
+        let running: Bool = { if case .running = store.phase { return true } else { return false } }()
+        Group {
             switch store.phase {
-            case .idle:
-                if store.showStats {
-                    StatsView(back: { store.showStats = false })
-                } else {
-                    IdleView(openStats: { store.showStats = true })
-                }
             case .running:
                 RunningView()
             case .awaitingAnswer:
                 QuestionView()
+            case .idle:
+                switch store.screen {
+                case .home: IdleView()
+                case .stats: StatsView()
+                case .settings: SettingsView()
+                }
             }
         }
-        .padding(20)
+        .padding(24)
+        .frame(width: 320, height: 520)
+        .background(running ? AnyShapeStyle(Color(hex: t.session.paper)) : AnyShapeStyle(t.paper))
+        .environment(\.colorScheme, (running || t.isDark) ? .dark : .light)
     }
 }
 
-// MARK: - Inizio: si sceglie solo la modalità
+// MARK: - Elementi comuni
+
+struct NavFooter: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
+
+    var body: some View {
+        let t = themes.current
+        VStack(spacing: 14) {
+            Rectangle().fill(t.hairline).frame(height: 1)
+            HStack {
+                item("Inizia", .home)
+                Spacer()
+                item("Statistiche", .stats)
+                Spacer()
+                item("Impostazioni", .settings)
+            }
+        }
+    }
+
+    private func item(_ title: String, _ target: Screen) -> some View {
+        let t = themes.current
+        let on = store.screen == target
+        return Button(title) { store.screen = target }
+            .buttonStyle(.plain)
+            .font(.system(size: 13, weight: on ? .semibold : .regular))
+            .foregroundStyle(on ? t.ink : t.quiet)
+    }
+}
+
+// MARK: - 1 · Inizio: si sceglie solo la modalità, poi il rito
 
 struct IdleView: View {
     @EnvironmentObject var store: Store
-    let openStats: () -> Void
+    @EnvironmentObject var themes: ThemeStore
+
+    private let basin = CGPoint(x: 136, y: 54)
+    private let stoneHome = CGPoint(x: 136, y: 176)
 
     var body: some View {
-        VStack(spacing: 14) {
-            Text("Telefono lontano. Scegli come iniziare.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+        let t = themes.current
+        let drag = store.drag
+        VStack(alignment: .leading, spacing: 20) {
+            Text("Per quanto tempo?")
+                .font(t.displayFont(32))
+                .foregroundStyle(t.ink)
+
+            modePicker(t)
+
+            rite(t, drag)
+                .frame(maxWidth: .infinity)
+
+            Text("Telefono lontano? Trascina il sasso nella conca per iniziare.")
+                .font(.system(size: 14))
+                .foregroundStyle(t.quiet)
                 .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
 
-            ForEach(Mode.allCases) { mode in
-                Button {
-                    store.start(mode)
-                } label: {
-                    HStack {
-                        Text(mode.title).font(.headline)
-                        Spacer()
-                        Text("\(mode.minutes) min").foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 6)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-            }
-
-            Divider()
-            HStack {
-                Button("Giardino e statistiche", action: openStats)
-                Spacer()
-                Button("Esci") { NSApplication.shared.terminate(nil) }
-            }
-            .buttonStyle(.link)
-            .font(.footnote)
+            Spacer(minLength: 0)
+            NavFooter()
         }
+    }
+
+    private func modePicker(_ t: Theme) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Mode.allCases) { m in
+                let on = store.mode == m
+                Button { store.mode = m } label: {
+                    VStack(spacing: 1) {
+                        Text(m.title).font(.system(size: 14, weight: .semibold))
+                        Text("\(m.minutes) min").font(.system(size: 12)).foregroundStyle(t.quiet)
+                    }
+                    .foregroundStyle(t.ink)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Capsule().fill(on ? Color(hex: t.glass.selected) : .clear))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(m.title), \(m.minutes) minuti")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .glass(Capsule(), theme: t)
+    }
+
+    /// Il rito: posare il sasso nella conca, come si posa il telefono.
+    private func rite(_ t: Theme, _ drag: CGSize) -> some View {
+        ZStack(alignment: .topLeading) {
+            Circle().fill(t.sunken)
+                .overlay(Circle().stroke(t.hairline, lineWidth: 1))
+                .frame(width: 108, height: 108)
+                .position(basin)
+            ForEach(0..<3, id: \.self) { i in
+                Circle().fill(t.quiet.opacity(0.55)).frame(width: 4, height: 4)
+                    .position(x: 136, y: 110 + CGFloat(i) * 11)
+            }
+            ZStack {
+                Circle().fill(t.ink).frame(width: 6, height: 6)
+            }
+            .frame(width: 56, height: 56)
+            .glass(Circle(), theme: t)
+            .position(x: stoneHome.x + drag.width, y: stoneHome.y + drag.height)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { store.drag = $0.translation }
+                    .onEnded { v in
+                        let x = stoneHome.x + v.translation.width
+                        let y = stoneHome.y + v.translation.height
+                        let inBasin = hypot(x - basin.x, y - basin.y) < 34
+                        if inBasin { store.start(store.mode) }
+                        withAnimation(.easeOut(duration: 0.2)) { store.drag = .zero }
+                    }
+            )
+            .accessibilityLabel("Sasso: posalo nella conca per iniziare")
+            .accessibilityAction(named: "Inizia") { store.start(store.mode) }
+        }
+        .frame(width: 272, height: 210)
     }
 }
 
-// MARK: - Durante: nessun numero, forma lenta
+// MARK: - 2 · Durante: nessun numero, un campo di toni quasi fermo
 
 struct RunningView: View {
     @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
 
     var body: some View {
-        VStack(spacing: 20) {
-            SlowDisc(progress: store.progress)
-                .frame(width: 140, height: 140)
-                .padding(.top, 8)
+        let t = themes.current
+        let ink = Color(hex: t.session.ink)
+        let quiet = Color(hex: t.session.quiet)
+        VStack(alignment: .leading, spacing: 20) {
+            Text("Stai lavorando.")
+                .font(t.displayFont(30))
+                .foregroundStyle(ink)
 
-            Text("In corso")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+            SlowField(progress: store.progress, colors: t.session.field.map { Color(hex: $0) })
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(maxHeight: .infinity)
+                .accessibilityHidden(true)
 
-            // Gesto volontario e deliberato: tieni premuto 2 secondi.
-            Text(store.holding ? "Continua a tenere premuto…" : "Tieni premuto per chiudere")
-                .font(.footnote)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(.quaternary, in: Capsule())
-                .onLongPressGesture(minimumDuration: 2, perform: {
-                    store.holding = false
-                    store.endEarly()
-                }, onPressingChanged: { pressing in
-                    store.holding = pressing
-                })
-        }
-    }
-}
-
-/// Un disco che si riempie così piano da non essere percepibile a occhio.
-struct SlowDisc: View {
-    let progress: Double
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(.secondary.opacity(0.4), lineWidth: 2)
-            Circle()
-                .fill(.secondary.opacity(0.55))
-                .scaleEffect(max(0.02, progress))
-                .animation(.linear(duration: 10), value: progress)
-        }
-    }
-}
-
-// MARK: - Fine: silenziosa, una domanda binaria
-
-struct QuestionView: View {
-    @EnvironmentObject var store: Store
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Text("Sessione conclusa.")
-                .font(.headline)
-            Text("Hai toccato il telefono?")
-                .foregroundStyle(.secondary)
-            HStack(spacing: 12) {
-                Button("No") { store.answer(touchedPhone: false) }
-                    .buttonStyle(.borderedProminent)
-                Button("Sì") { store.answer(touchedPhone: true) }
-                    .buttonStyle(.bordered)
+            // Gesto volontario e deliberato: tieni premuto 2 secondi. Nessuna punizione.
+            VStack(spacing: 10) {
+                Circle()
+                    .fill(.clear)
+                    .frame(width: 48, height: 48)
+                    .glass(Circle(), theme: t)
+                    .opacity(store.holding ? 1 : 0.8)
+                    .onLongPressGesture(minimumDuration: 2, perform: {
+                        store.holding = false
+                        store.endEarly()
+                    }, onPressingChanged: { store.holding = $0 })
+                    .accessibilityLabel("Tieni premuto due secondi per chiudere")
+                Text(store.holding ? "Continua a tenere premuto…" : "Tieni premuto 2 secondi per chiudere")
+                    .font(.system(size: 13))
+                    .foregroundStyle(quiet)
             }
-            .controlSize(.large)
+            .frame(maxWidth: .infinity)
         }
-        .padding(.vertical, 8)
     }
 }
 
-// MARK: - Statistiche: solo fuori dalla sessione
-
-struct StatsView: View {
-    @EnvironmentObject var store: Store
-    let back: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Garden(level: store.gardenLevel)
-                .frame(maxWidth: .infinity)
-
-            statRow("Sessioni senza telefono", "\(store.cleanSessions) su \(store.completedSessions)")
-            statRow("Focus questa settimana", format(store.weekFocusMinutes))
-            statRow("Focus totale", format(store.totalFocusMinutes))
-
-            Toggle("Suono morbido a fine sessione", isOn: $store.soundEnabled)
-                .font(.footnote)
-
-            Button("Indietro", action: back)
-                .buttonStyle(.link)
-                .font(.footnote)
-        }
-    }
-
-    private func statRow(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title).foregroundStyle(.secondary)
-            Spacer()
-            Text(value).monospacedDigit()
-        }
-        .font(.callout)
-    }
-
-    private func format(_ minutes: Int) -> String {
-        minutes >= 60 ? "\(minutes / 60) h \(minutes % 60) min" : "\(minutes) min"
-    }
-}
-
-/// Una foglia per ogni ora di focus accumulata. Non scende mai.
-struct Garden: View {
-    let level: Int
+/// Strati di toni che salgono di pochi punti in tutta la sessione: troppo piano per essere visti.
+struct SlowField: View {
+    let progress: Double
+    let colors: [Color]
 
     var body: some View {
-        let shown = min(level, 24)
-        VStack(spacing: 6) {
-            if shown == 0 {
-                Image(systemName: "leaf").font(.largeTitle).foregroundStyle(.secondary)
-                Text("Il giardino inizia con la prima ora").font(.footnote).foregroundStyle(.secondary)
-            } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 8), spacing: 6) {
-                    ForEach(0..<shown, id: \.self) { _ in
-                        Image(systemName: "leaf.fill").foregroundStyle(.green.opacity(0.7))
-                    }
+        let n = max(colors.count, 2)
+        let shift = progress * 0.08
+        let stops: [Gradient.Stop] = colors.enumerated().map { i, c in
+            let base = Double(i) / Double(n - 1)
+            return .init(color: c, location: max(0, min(1, base - (i == 0 ? 0 : shift))))
+        }
+        ZStack {
+            LinearGradient(gradient: Gradient(stops: stops), startPoint: .top, endPoint: .bottom)
+            GeometryReader { g in
+                ForEach([0.38, 0.52, 0.63, 0.78], id: \.self) { y in
+                    Rectangle().fill(Color.white.opacity(0.05)).frame(height: 1)
+                        .position(x: g.size.width / 2, y: g.size.height * y)
                 }
             }
         }
+        .animation(.linear(duration: 10), value: progress)
+    }
+}
+
+// MARK: - 3 · Fine: silenziosa, una domanda binaria, due risposte di pari dignità
+
+struct QuestionView: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
+
+    var body: some View {
+        let t = themes.current
+        VStack(alignment: .leading, spacing: 20) {
+            Text("Sessione conclusa")
+                .font(.system(size: 13))
+                .foregroundStyle(t.quiet)
+            Spacer(minLength: 0)
+            Text("Hai toccato il telefono?")
+                .font(t.displayFont(36))
+                .foregroundStyle(t.ink)
+            HStack(spacing: 12) {
+                answer("Sì", t) { store.answer(touchedPhone: true) }
+                answer("No", t) { store.answer(touchedPhone: false) }
+            }
+            .padding(.top, 8)
+            Spacer(minLength: 0)
+            Rectangle().fill(t.hairline).frame(height: 1)
+            Text("Qualunque risposta va bene. Conta solo che sia vera.")
+                .font(.system(size: 14))
+                .foregroundStyle(t.quiet)
+        }
+    }
+
+    private func answer(_ title: String, _ t: Theme, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(t.ink)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .glass(Capsule(), theme: t)
+    }
+}
+
+// MARK: - 4 · Statistiche: solo fuori dalla sessione, solo dati misurati
+
+struct StatsView: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
+
+    var body: some View {
+        let t = themes.current
+        let s = store.stats
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Statistiche")
+                .font(t.displayFont(32))
+                .foregroundStyle(t.ink)
+
+            if s.total == 0 {
+                Spacer(minLength: 0)
+                Text("Ancora niente da misurare. Dopo la prima sessione i numeri compaiono qui.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(t.quiet)
+                Spacer(minLength: 0)
+            } else {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 22) {
+                        section("Telefono", t) {
+                            row("Sessioni senza telefono", "\(s.clean) su \(s.completed)", t)
+                            if let r = s.cleanRate { row("Quota senza telefono", Fmt.percent(r), t) }
+                            row("Chiuse in anticipo", "\(s.endedEarly)", t)
+                        }
+                        section("Focus", t) {
+                            row("Oggi", Fmt.minutes(s.focusToday), t)
+                            row("Ultimi 7 giorni", Fmt.minutes(s.focusWeek), t)
+                            row("Ultimi 30 giorni", Fmt.minutes(s.focusMonth), t)
+                            row("Totale", Fmt.minutes(s.focusTotal), t)
+                            if let a = s.averageSession { row("Sessione media", Fmt.minutes(a), t) }
+                            if let l = s.longestSession { row("Sessione più lunga", Fmt.minutes(l), t) }
+                            row("Giorni attivi (30)", "\(s.activeDays30)", t)
+                            if let b = s.bestBand { row("Fascia con più focus", b, t) }
+                            week(s, t)
+                        }
+                        section("Per modalità", t) {
+                            ForEach(s.perMode) { r in
+                                row("\(r.mode.title) · \(r.mode.minutes) min", "\(r.clean) su \(r.count) senza telefono", t)
+                            }
+                        }
+                        if let med = s.medianStartDelay {
+                            section("Inizio", t) {
+                                row("Tempo tipico per iniziare", Fmt.seconds(med), t)
+                                if let b = s.bestStartDelay { row("Il più rapido", Fmt.seconds(b), t) }
+                                if let u = s.startedUnderTwoMinutes { row("Sotto i 2 minuti", "\(u.count) su \(u.of)", t) }
+                            }
+                        }
+                        if let avg = s.averageSwitches {
+                            section("Distrazioni sul Mac", t) {
+                                row("Cambi di app per sessione", Fmt.decimal(avg), t)
+                                if let c = s.switchesWhenClean { row("Se non tocchi il telefono", Fmt.decimal(c), t) }
+                                if let x = s.switchesWhenTouched { row("Se lo tocchi", Fmt.decimal(x), t) }
+                            }
+                        }
+                    }
+                    .padding(.bottom, 4)
+                }
+            }
+            NavFooter()
+        }
+    }
+
+    private func section<C: View>(_ title: String, _ t: Theme, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title.uppercased())
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(1.1)
+                .foregroundStyle(t.quiet)
+                .padding(.bottom, 4)
+            content()
+        }
+    }
+
+    private func row(_ title: String, _ value: String, _ t: Theme) -> some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.system(size: 14)).foregroundStyle(t.quiet)
+                Spacer(minLength: 8)
+                Text(value).font(.system(size: 14, weight: .medium)).monospacedDigit().foregroundStyle(t.ink)
+            }
+            .padding(.vertical, 7)
+            Rectangle().fill(t.hairline).frame(height: 1)
+        }
+    }
+
+    /// Sette barre semplici: minuti di focus al giorno. Niente assi, niente legende.
+    private func week(_ s: Stats, _ t: Theme) -> some View {
+        let days = s.last7
+        let peak = max(days.map(\.minutes).max() ?? 1, 1)
+        let letters = ["D", "L", "M", "M", "G", "V", "S"]
+        return HStack(alignment: .bottom, spacing: 8) {
+            ForEach(0..<days.count, id: \.self) { i in
+                let wd = Calendar.current.component(.weekday, from: days[i].day) - 1
+                VStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(days[i].minutes > 0 ? t.accent : t.hairline)
+                        .frame(height: max(3, 44 * CGFloat(days[i].minutes) / CGFloat(peak)))
+                    Text(letters[wd]).font(.system(size: 11)).foregroundStyle(t.quiet)
+                }
+                .frame(maxWidth: .infinity, alignment: .bottom)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(Fmt.minutes(days[i].minutes))")
+            }
+        }
+        .frame(height: 64, alignment: .bottom)
+        .padding(.top, 12)
+    }
+}
+
+// MARK: - 5 · Impostazioni
+
+struct SettingsView: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
+
+    var body: some View {
+        let t = themes.current
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Impostazioni")
+                .font(t.displayFont(32))
+                .foregroundStyle(t.ink)
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    toggleRow("Suono a fine sessione", "Un tono morbido. Spento di default.", $store.soundEnabled, t)
+                    toggleRow("Conta i cambi di app", "Solo se lo attivi. Tutto resta sul Mac.", $store.trackSwitches, t)
+
+                    Text("TEMA")
+                        .font(.system(size: 11, weight: .semibold)).tracking(1.1)
+                        .foregroundStyle(t.quiet)
+                        .padding(.top, 18).padding(.bottom, 6)
+                    ForEach(themes.themes) { th in themeRow(th, t) }
+
+                    HStack(spacing: 16) {
+                        Button("Cartella dati") { NSWorkspace.shared.open(store.dataFolder) }
+                        Button("Ricarica temi") { themes.reload() }
+                        Button("Esci") { NSApplication.shared.terminate(nil) }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 13))
+                    .foregroundStyle(t.quiet)
+                    .padding(.top, 14)
+                }
+            }
+
+            Text("Uso personale, non commerciale. Un'app che lavora per diventare inutile.")
+                .font(.system(size: 12))
+                .foregroundStyle(t.quiet)
+            NavFooter()
+        }
+    }
+
+    private func toggleRow(_ title: String, _ detail: String, _ on: Binding<Bool>, _ t: Theme) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(t.ink)
+                    Text(detail).font(.system(size: 13)).foregroundStyle(t.quiet)
+                }
+                Spacer(minLength: 0)
+                Toggle(title, isOn: on)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .tint(t.accent)
+            }
+            .padding(.vertical, 12)
+            Rectangle().fill(t.hairline).frame(height: 1)
+        }
+    }
+
+    private func themeRow(_ th: Theme, _ t: Theme) -> some View {
+        let on = themes.current.id == th.id
+        return Button { themes.selectedID = th.id } label: {
+            HStack(spacing: 10) {
+                HStack(spacing: -6) {
+                    Circle().fill(Color(hex: th.colors.paperTop)).frame(width: 18, height: 18)
+                    Circle().fill(Color(hex: th.session.paper)).frame(width: 18, height: 18)
+                    Circle().fill(Color(hex: th.colors.accent)).frame(width: 18, height: 18)
+                }
+                .overlay(Capsule().stroke(t.hairline, lineWidth: 0.5))
+                Text(th.name).font(.system(size: 14, weight: on ? .semibold : .regular)).foregroundStyle(t.ink)
+                Spacer()
+                if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(t.accent) }
+            }
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

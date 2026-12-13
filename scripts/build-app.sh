@@ -15,6 +15,8 @@ BIN="$(swift build -c release "${ARCHS[@]}" --show-bin-path)/KoboDo"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/KoboDo"
+# Tutti i temi vivono in un solo JSON, letto a runtime.
+cp Resources/themes.json "$APP/Contents/Resources/themes.json"
 
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

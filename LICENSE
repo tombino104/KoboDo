@@ -1,21 +1,23 @@
-MIT License
+KoboDo Personal Use License
+Copyright (c) 2026 Lorenzo
 
-Copyright (c) 2026 KoboDo contributors
+Licenza per uso personale, non commerciale / Personal use, non-commercial license.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. You may download, run and modify KoboDo for your own personal use, on your own
+   devices, free of charge.
+2. You may NOT sell, sublicense, rent or otherwise commercialise KoboDo or any
+   modified version of it, nor include it in a paid product or service, nor use
+   it in a business, commercial or for-profit setting.
+3. You may NOT redistribute KoboDo, modified or not, except by sharing a link to
+   the official repository. Copies of the DMG or the source code may not be
+   hosted or offered elsewhere without written permission from the author.
+4. The source code is published so it can be read and so it can be adapted for
+   personal use. This is a source-available license, not an open source license.
+5. Every copy you keep must include this notice.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+IMPLIED, INCLUDING BUT NOT LIMITED TO MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+Per qualsiasi uso diverso da quello personale, scrivi all'autore.
