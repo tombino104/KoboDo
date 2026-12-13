@@ -3,24 +3,18 @@ import SwiftUI
 @main
 struct KoboDoApp: App {
     @StateObject private var store = Store()
+    @StateObject private var themes = ThemeStore()
 
     var body: some Scene {
         MenuBarExtra {
             RootView()
                 .environmentObject(store)
-                .frame(width: 300)
+                .environmentObject(themes)
+                .frame(width: 320, height: 520)
         } label: {
-            // Icona statica: niente numeri né movimento nella barra dei menu.
-            Image(systemName: icon)
+            // Icona statica e identica in ogni fase: niente numeri né movimento nella barra dei menu.
+            Image(systemName: "circle")
         }
         .menuBarExtraStyle(.window)
-    }
-
-    private var icon: String {
-        switch store.phase {
-        case .idle: return "circle"
-        case .running: return "circle.dotted"
-        case .awaitingAnswer: return "circle.fill"
-        }
     }
 }

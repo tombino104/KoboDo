@@ -11,7 +11,7 @@ Idea guida: un oggetto che lavora per diventare inutile.
 - **Durante:** nessun numero che scende. Un disco si riempie così lentamente che guardarlo non dà nulla. L'icona nella barra dei menu non cambia mentre lavori.
 - **Chiusura anticipata:** solo con un gesto deliberato (tieni premuto 2 secondi). Nessuna punizione.
 - **Fine:** silenziosa. Una sola domanda, fattuale: *hai toccato il telefono?* Sì o no.
-- **Statistiche:** solo fuori dalle sessioni, solo cose realmente misurate (sessioni senza telefono, minuti di focus). Il giardino cresce e non scende mai.
+- **Statistiche:** solo fuori dalle sessioni, solo cose realmente misurate: sessioni senza telefono, focus per giorno/settimana/mese, sessione media e più lunga, risultati per modalità, fascia oraria migliore, tempo per iniziare (obiettivo: sotto i 2 minuti) e, se lo attivi, cambi di app. Nessuna serie da difendere. Il giardino è rimandato.
 
 I dati restano sul tuo Mac, in `~/Library/Application Support/KoboDo/sessions.json`.
 
@@ -33,6 +33,10 @@ Crea un tag `vX.Y.Z` e GitHub Actions compila il DMG universale e lo allega alla
 
 L'app è firmata ad-hoc, non notarizzata: al primo avvio fai clic destro, **Apri**.
 
+## Temi
+
+Tutti i temi stanno in [`Resources/themes.json`](Resources/themes.json): colori della carta, della sessione, vetro, carattere dei titoli. Nessun colore vive nel codice. Per aggiungerne uno basta una voce nel file; puoi anche mettere un tuo `themes.json` in `~/Library/Application Support/KoboDo/` (le voci con lo stesso `id` sostituiscono quelle di serie) e premere "Ricarica temi" nelle impostazioni.
+
 ## Licenza
 
-MIT, vedi [LICENSE](LICENSE).
+Solo uso personale, non commerciabile. Vedi [LICENSE](LICENSE). Il codice è leggibile ma non è open source.

@@ -23,7 +23,7 @@ enum Mode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-/// Una sessione conclusa (completata o chiusa in anticipo).
+/// Una sessione conclusa (completata o chiusa in anticipo). Solo dati realmente misurati.
 struct SessionRecord: Codable, Identifiable {
     var id = UUID()
     var start: Date
@@ -32,10 +32,18 @@ struct SessionRecord: Codable, Identifiable {
     var completed: Bool
     /// Risposta alla domanda finale. nil se la sessione è stata chiusa in anticipo.
     var touchedPhone: Bool?
+    /// Secondi tra l'apertura del popover e "Inizia". nil se non misurabile.
+    var startDelay: Double?
+    /// Cambi di app durante la sessione. nil se il rilevamento era spento.
+    var appSwitches: Int?
 }
 
 enum Phase: Equatable {
     case idle
     case running(start: Date, end: Date, mode: Mode)
     case awaitingAnswer(start: Date, mode: Mode)
+}
+
+enum Screen {
+    case home, stats, settings
 }
