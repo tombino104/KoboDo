@@ -14,6 +14,11 @@ final class Store: ObservableObject {
     @Published var mode: Mode = Mode(rawValue: UserDefaults.standard.string(forKey: "mode") ?? "") ?? .breve {
         didSet { UserDefaults.standard.set(mode.rawValue, forKey: "mode") }
     }
+    /// Opzionale: minuti rimanenti accanto all'icona (i secondi restano fermi a :00).
+    @Published var showTimeInBar: Bool = UserDefaults.standard.bool(forKey: "showTimeInBar") {
+        didSet { UserDefaults.standard.set(showTimeInBar, forKey: "showTimeInBar") }
+    }
+    @Published private(set) var remainingMinutes: Int?
     @Published var launchAtLogin: Bool = false
     @Published var launchNote: String?
     @Published var confirmErase = false
@@ -96,9 +101,10 @@ final class Store: ObservableObject {
         let end = now.addingTimeInterval(TimeInterval(mode.minutes * 60))
         phase = .running(start: now, end: end, mode: mode)
         progress = 0
+        remainingMinutes = mode.minutes
         startSwitchCounting()
         timer?.invalidate()
-        let t = Timer(timeInterval: 10, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
         RunLoop.main.add(t, forMode: .common)
@@ -138,10 +144,13 @@ final class Store: ObservableObject {
             if soundEnabled { NSSound(named: "Tink")?.play() }
         } else {
             progress = now.timeIntervalSince(start) / end.timeIntervalSince(start)
+            let m = Int(ceil(end.timeIntervalSince(now) / 60))
+            if m != remainingMinutes { remainingMinutes = m }
         }
     }
 
     private func stopTimer() {
+        remainingMinutes = nil
         timer?.invalidate()
         timer = nil
     }

@@ -57,9 +57,15 @@ struct Theme: Codable, Identifiable, Equatable {
     )
 }
 
+/// Un tema "virtuale" che segue l'aspetto di macOS: sceglie un tema chiaro o uno scuro.
+struct SystemRule: Codable, Equatable {
+    var id, name, light, dark: String
+}
+
 struct ThemeFile: Codable {
     var version: Int
     var defaultTheme: String
+    var system: SystemRule?
     var themes: [Theme]
 }
 
@@ -69,7 +75,9 @@ final class ThemeStore: ObservableObject {
     @Published var selectedID: String {
         didSet { UserDefaults.standard.set(selectedID, forKey: "themeID") }
     }
+    @Published private(set) var system: SystemRule?
     private var defaultID = Theme.emergency.id
+    private var appearanceObserver: NSObjectProtocol?
 
     /// File dei temi dell'utente (opzionale): stessi campi, stessi id sostituiscono quelli di serie.
     static var userFileURL: URL {
@@ -81,10 +89,32 @@ final class ThemeStore: ObservableObject {
     init() {
         selectedID = UserDefaults.standard.string(forKey: "themeID") ?? ""
         reload()
+        // Il tema "Sistema" segue chiaro/scuro di macOS.
+        appearanceObserver = DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("AppleInterfaceThemeChangedNotification"), object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                self?.objectWillChange.send()
+            }
+        }
     }
 
+    /// Il tema "Sistema" è quello scelto (o quello di default se non si è scelto nulla).
+    var isSystemSelected: Bool {
+        guard let s = system else { return false }
+        return selectedID == s.id || (selectedID.isEmpty && defaultID == s.id)
+    }
+
+    /// Id da mostrare spuntato nell'elenco.
+    var checkedID: String { isSystemSelected ? (system?.id ?? "") : current.id }
+
     var current: Theme {
-        themes.first { $0.id == selectedID }
+        if let s = system, isSystemSelected {
+            let dark = NSApp?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            if let t = themes.first(where: { $0.id == (dark ? s.dark : s.light) }) { return t }
+        }
+        return themes.first { $0.id == selectedID }
             ?? themes.first { $0.id == defaultID }
             ?? themes.first
             ?? Theme.emergency
@@ -93,21 +123,25 @@ final class ThemeStore: ObservableObject {
     func reload() {
         var loaded: [Theme] = []
         var fallback = Theme.emergency.id
+        var rule: SystemRule?
         let decoder = JSONDecoder()
         if let url = Bundle.main.url(forResource: "themes", withExtension: "json"),
            let data = try? Data(contentsOf: url),
            let file = try? decoder.decode(ThemeFile.self, from: data) {
             loaded = file.themes
             fallback = file.defaultTheme
+            rule = file.system
         }
         if let data = try? Data(contentsOf: Self.userFileURL),
            let file = try? decoder.decode(ThemeFile.self, from: data) {
+            if let r = file.system { rule = r }
             for t in file.themes {
                 if let i = loaded.firstIndex(where: { $0.id == t.id }) { loaded[i] = t } else { loaded.append(t) }
             }
         }
         themes = loaded.isEmpty ? [Theme.emergency] : loaded
         defaultID = fallback
+        system = rule
     }
 }
 
@@ -130,10 +164,12 @@ extension Color {
 struct GlassControl<S: Shape>: ViewModifier {
     let shape: S
     let theme: Theme
+    var interactive = true
 
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
-            content.glassEffect(.regular.interactive(), in: shape)
+            if interactive { content.glassEffect(.regular.interactive(), in: shape) }
+            else { content.glassEffect(.regular, in: shape) }
         } else {
             content
                 .background(shape.fill(.ultraThinMaterial))
@@ -144,8 +180,8 @@ struct GlassControl<S: Shape>: ViewModifier {
 }
 
 extension View {
-    func glass<S: Shape>(_ shape: S, theme: Theme) -> some View {
-        modifier(GlassControl(shape: shape, theme: theme))
+    func glass<S: Shape>(_ shape: S, theme: Theme, interactive: Bool = true) -> some View {
+        modifier(GlassControl(shape: shape, theme: theme, interactive: interactive))
     }
 }
 
@@ -177,5 +213,20 @@ struct PressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.65), value: configuration.isPressed)
+    }
+}
+
+/// Rende trasparente la finestra del popover, così gli angoli arrotondati del contenuto sono quelli che si vedono.
+struct WindowStyler: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { let v = NSView(); apply(v); return v }
+    func updateNSView(_ v: NSView, context: Context) { apply(v) }
+    private func apply(_ v: NSView) {
+        DispatchQueue.main.async {
+            guard let w = v.window else { return }
+            w.isOpaque = false
+            w.backgroundColor = .clear
+            w.hasShadow = true
+            w.invalidateShadow()
+        }
     }
 }

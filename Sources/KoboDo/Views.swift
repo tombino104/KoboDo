@@ -40,6 +40,12 @@ struct RootView: View {
         .padding(24)
         .frame(width: 320, height: 520)
         .background(Backdrop(theme: t, session: running))
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .strokeBorder(Color.white.opacity((running || t.isDark) ? 0.10 : 0.55), lineWidth: 1)
+        )
+        .background(WindowStyler())
         .animation(.smooth(duration: 0.5), value: viewKey)
         .environment(\.colorScheme, (running || t.isDark) ? .dark : .light)
     }
@@ -194,11 +200,11 @@ struct IdleView: View {
                 Circle().fill(t.ink).frame(width: 6, height: 6)
             }
             .frame(width: 56, height: 56)
-            .glass(Circle(), theme: t)
+            .glass(Circle(), theme: t, interactive: false)
             .scaleEffect(dragging ? 1.1 : 1)
             .position(x: stoneHome.x + drag.width, y: stoneHome.y + drag.height)
             .gesture(
-                DragGesture(minimumDistance: 0)
+                DragGesture(minimumDistance: 0, coordinateSpace: .named("rite"))
                     .onChanged { v in
                         withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.9)) {
                             store.drag = v.translation
@@ -226,6 +232,7 @@ struct IdleView: View {
             .accessibilityAction(named: "Inizia") { store.start(store.mode) }
         }
         .frame(width: 272, height: 210)
+        .coordinateSpace(name: "rite")
     }
 }
 
@@ -254,7 +261,7 @@ struct RunningView: View {
                 Circle()
                     .fill(.clear)
                     .frame(width: 48, height: 48)
-                    .glass(Circle(), theme: t)
+                    .glass(Circle(), theme: t, interactive: false)
                     .opacity(store.holding ? 1 : 0.8)
                     .onLongPressGesture(minimumDuration: 2, perform: {
                         store.holding = false
@@ -467,6 +474,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     toggleRow("Avvia con il Mac", store.launchNote ?? "Si apre da sola quando accedi.",
                               Binding(get: { store.launchAtLogin }, set: { store.setLaunchAtLogin($0) }), t)
+                    toggleRow("Tempo nella barra dei menu", "Solo i minuti, i secondi restano a :00. Spento di default.", $store.showTimeInBar, t)
                     toggleRow("Suono a fine sessione", "Un tono morbido. Spento di default.", $store.soundEnabled, t)
                     toggleRow("Conta i cambi di app", "Solo se lo attivi. Tutto resta sul Mac.", $store.trackSwitches, t)
 
@@ -488,6 +496,7 @@ struct SettingsView: View {
                     }
 
                     label("TEMA", t)
+                    if let sys = themes.system { systemRow(sys, t) }
                     ForEach(themes.themes) { th in themeRow(th, t) }
 
                     label("DATI", t)
@@ -549,8 +558,33 @@ struct SettingsView: View {
         }
     }
 
+    private func systemRow(_ sys: SystemRule, _ t: Theme) -> some View {
+        let on = themes.checkedID == sys.id
+        let light = themes.themes.first { $0.id == sys.light }
+        let dark = themes.themes.first { $0.id == sys.dark }
+        return Button { withAnimation(.smooth(duration: 0.5)) { themes.selectedID = sys.id } } label: {
+            HStack(spacing: 10) {
+                HStack(spacing: -6) {
+                    Circle().fill(Color(hex: light?.colors.paperTop ?? "#EEEEEE")).frame(width: 18, height: 18)
+                    Circle().fill(Color(hex: dark?.colors.paperTop ?? "#222222")).frame(width: 18, height: 18)
+                }
+                .overlay(Capsule().stroke(t.hairline, lineWidth: 0.5))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(sys.name).font(.system(size: 14, weight: on ? .semibold : .regular)).foregroundStyle(t.ink)
+                    Text("Segue chiaro e scuro di macOS").font(.system(size: 12)).foregroundStyle(t.quiet)
+                }
+                Spacer()
+                if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(t.accent) }
+            }
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     private func themeRow(_ th: Theme, _ t: Theme) -> some View {
-        let on = themes.current.id == th.id
+        let on = themes.checkedID == th.id
         return Button { withAnimation(.smooth(duration: 0.5)) { themes.selectedID = th.id } } label: {
             HStack(spacing: 10) {
                 HStack(spacing: -6) {

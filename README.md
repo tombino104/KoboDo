@@ -31,7 +31,7 @@ Nota: senza Xcode completo i macro di SwiftUI (`@State`, ecc.) non sono disponib
 
 Crea un tag `vX.Y.Z` e GitHub Actions compila il DMG universale e lo allega alla release.
 
-L'app è firmata ad-hoc, non notarizzata: al primo avvio fai clic destro, **Apri**.
+L'app è firmata ad-hoc, non notarizzata. Al primo avvio macOS dice "KoboDo non è stata aperta": vai in **Impostazioni di Sistema → Privacy e sicurezza**, scorri fino a Sicurezza e premi **Apri comunque**. In alternativa, da Terminale: `xattr -dr com.apple.quarantine /Applications/KoboDo.app`.
 
 ## Temi
 

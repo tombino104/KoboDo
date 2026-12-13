@@ -12,8 +12,16 @@ struct KoboDoApp: App {
                 .environmentObject(themes)
                 .frame(width: 320, height: 520)
         } label: {
-            // Icona statica e identica in ogni fase: niente numeri né movimento nella barra dei menu.
-            Image(systemName: "circle")
+            // Di default l'icona è statica e identica in ogni fase. Solo se lo chiedi compaiono i minuti.
+            HStack(spacing: 4) {
+                Image(systemName: "circle")
+                if store.showTimeInBar, let m = store.remainingMinutes {
+                    Text(String(format: "%d:00", m))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(countsDown: true))
+                }
+            }
+            .animation(.smooth(duration: 0.6), value: store.remainingMinutes)
         }
         .menuBarExtraStyle(.window)
     }

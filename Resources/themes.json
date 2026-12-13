@@ -1,6 +1,12 @@
 {
   "version": 1,
-  "defaultTheme": "carta",
+  "defaultTheme": "sistema",
+  "system": {
+    "id": "sistema",
+    "name": "Sistema",
+    "light": "carta",
+    "dark": "notte"
+  },
   "themes": [
     {
       "id": "carta",
@@ -20,7 +26,13 @@
         "paper": "#26241F",
         "ink": "#E6E1D4",
         "quiet": "#A39D8F",
-        "field": ["#2A2824", "#34322C", "#47433A", "#575246", "#6A6455"]
+        "field": [
+          "#2A2824",
+          "#34322C",
+          "#47433A",
+          "#575246",
+          "#6A6455"
+        ]
       },
       "glass": {
         "fill": "#FFFFFF38",
@@ -47,7 +59,13 @@
         "paper": "#212820",
         "ink": "#DEE5D6",
         "quiet": "#9AA595",
-        "field": ["#252C24", "#2F372D", "#3E493B", "#4E5B49", "#5F6D59"]
+        "field": [
+          "#252C24",
+          "#2F372D",
+          "#3E493B",
+          "#4E5B49",
+          "#5F6D59"
+        ]
       },
       "glass": {
         "fill": "#FFFFFF38",
@@ -74,7 +92,13 @@
         "paper": "#171614",
         "ink": "#DAD5C8",
         "quiet": "#948E80",
-        "field": ["#1B1A18", "#232220", "#2D2B28", "#383631", "#45423B"]
+        "field": [
+          "#1B1A18",
+          "#232220",
+          "#2D2B28",
+          "#383631",
+          "#45423B"
+        ]
       },
       "glass": {
         "fill": "#FFFFFF14",
