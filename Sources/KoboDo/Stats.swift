@@ -47,6 +47,30 @@ struct Stats {
         }
     }
 
+    // MARK: Questa settimana contro la precedente (finestre di 7 giorni)
+
+    struct Window {
+        var focus: Int
+        var sessions: Int
+        var completed: Int
+        var clean: Int
+        var cleanRate: Double? { completed > 0 ? Double(clean) / Double(completed) : nil }
+    }
+
+    private func window(daysAgo from: Int, to: Int) -> Window {
+        let a = cal.date(byAdding: .day, value: -from, to: now) ?? .distantPast
+        let b = cal.date(byAdding: .day, value: -to, to: now) ?? now
+        let r = records.filter { $0.start >= a && $0.start < b }
+        let done = r.filter(\.completed)
+        return Window(focus: r.reduce(0) { $0 + $1.focusedMinutes }, sessions: r.count,
+                      completed: done.count, clean: done.filter { $0.touchedPhone == false }.count)
+    }
+
+    var thisWeek: Window { window(daysAgo: 7, to: -1) }
+    var previousWeek: Window { window(daysAgo: 14, to: 7) }
+    /// C'è qualcosa con cui confrontare.
+    var hasComparison: Bool { previousWeek.sessions > 0 }
+
     // MARK: Per modalità
 
     struct ModeRow: Identifiable {
@@ -70,7 +94,8 @@ struct Stats {
         var minutes: [String: Int] = [:]
         for r in records {
             let h = cal.component(.hour, from: r.start)
-            let band = h < 5 ? "Notte" : h < 12 ? "Mattina" : h < 18 ? "Pomeriggio" : "Sera"
+            let band = h < 5 ? tr("Notte", "Night") : h < 12 ? tr("Mattina", "Morning")
+                : h < 18 ? tr("Pomeriggio", "Afternoon") : tr("Sera", "Evening")
             minutes[band, default: 0] += r.focusedMinutes
         }
         guard let best = minutes.max(by: { $0.value < $1.value }), best.value > 0 else { return nil }
@@ -115,5 +140,24 @@ enum Fmt {
         return n >= 60 ? "\(n / 60) min \(n % 60) s" : "\(n) s"
     }
     static func percent(_ x: Double) -> String { "\(Int((x * 100).rounded()))%" }
-    static func decimal(_ x: Double) -> String { String(format: "%.1f", x).replacingOccurrences(of: ".", with: ",") }
+    static func decimal(_ x: Double) -> String {
+        let s = String(format: "%.1f", x)
+        return Lang.current == .it ? s.replacingOccurrences(of: ".", with: ",") : s
+    }
+    /// Variazione con segno: "+12 min", "−5%".
+    static func delta(_ d: Int, unit: String) -> String {
+        d == 0 ? "=" : (d > 0 ? "+" : "−") + "\(abs(d))\(unit)"
+    }
+    /// Conto alla rovescia "mm:ss" (o "h:mm:ss").
+    static func clock(_ seconds: TimeInterval) -> String {
+        let n = max(0, Int(seconds.rounded(.up)))
+        let h = n / 3600, m = (n % 3600) / 60, s = n % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%02d:%02d", m, s)
+    }
+    static func time(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: Lang.current == .it ? "it_IT" : "en_US")
+        f.timeStyle = .short
+        return f.string(from: d)
+    }
 }

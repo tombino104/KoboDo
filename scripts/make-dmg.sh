@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-0.4.0}"
 VOL="KoboDo"
 APP="build/KoboDo.app"
 DMG="build/KoboDo-${VERSION}.dmg"

@@ -5,12 +5,18 @@
     "id": "sistema",
     "name": "Sistema",
     "light": "carta",
-    "dark": "notte"
+    "dark": "notte",
+    "names": {
+      "en": "System"
+    }
   },
   "themes": [
     {
       "id": "carta",
       "name": "Carta",
+      "names": {
+        "en": "Paper"
+      },
       "appearance": "light",
       "display": "serif",
       "colors": {
@@ -38,12 +44,16 @@
         "fill": "#FFFFFF38",
         "stroke": "#FFFFFFB8",
         "highlight": "#FFFFFFE6",
-        "selected": "#FFFFFFD1"
+        "selected": "#FFFFFFD1",
+        "window": 0.74
       }
     },
     {
       "id": "salvia",
       "name": "Salvia",
+      "names": {
+        "en": "Sage"
+      },
       "appearance": "light",
       "display": "serif",
       "colors": {
@@ -71,12 +81,16 @@
         "fill": "#FFFFFF38",
         "stroke": "#FFFFFFB8",
         "highlight": "#FFFFFFE6",
-        "selected": "#FFFFFFD1"
+        "selected": "#FFFFFFD1",
+        "window": 0.74
       }
     },
     {
       "id": "notte",
       "name": "Notte",
+      "names": {
+        "en": "Night"
+      },
       "appearance": "dark",
       "display": "serif",
       "colors": {
@@ -104,7 +118,8 @@
         "fill": "#FFFFFF14",
         "stroke": "#FFFFFF33",
         "highlight": "#FFFFFF40",
-        "selected": "#FFFFFF2E"
+        "selected": "#FFFFFF2E",
+        "window": 0.78
       }
     }
   ]

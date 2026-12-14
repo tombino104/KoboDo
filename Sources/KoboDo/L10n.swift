@@ -1,0 +1,36 @@
+import Foundation
+
+/// Lingua dell'interfaccia. "system" segue le preferenze di macOS (italiano se la prima lingua è l'italiano,
+/// altrimenti inglese).
+enum Lang: String, CaseIterable, Identifiable {
+    case system, it, en
+    var id: String { rawValue }
+
+    static var stored: Lang {
+        Lang(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .system
+    }
+
+    /// Lingua effettiva, mai `.system`.
+    static var current: Lang {
+        switch stored {
+        case .it: return .it
+        case .en: return .en
+        case .system:
+            let first = Locale.preferredLanguages.first ?? "en"
+            return first.hasPrefix("it") ? .it : .en
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .system: return tr("Sistema", "System")
+        case .it: return "Italiano"
+        case .en: return "English"
+        }
+    }
+}
+
+/// Ogni testo è scritto in due lingue, una accanto all'altra: niente chiavi da tenere allineate.
+func tr(_ it: String, _ en: String) -> String {
+    Lang.current == .it ? it : en
+}

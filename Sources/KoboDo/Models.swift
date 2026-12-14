@@ -16,9 +16,9 @@ enum Mode: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .breve: return "Breve"
-        case .medio: return "Medio"
-        case .lungo: return "Lungo"
+        case .breve: return tr("Breve", "Short")
+        case .medio: return tr("Medio", "Medium")
+        case .lungo: return tr("Lungo", "Long")
         }
     }
 }
@@ -32,7 +32,7 @@ struct SessionRecord: Codable, Identifiable {
     var completed: Bool
     /// Risposta alla domanda finale. nil se la sessione è stata chiusa in anticipo.
     var touchedPhone: Bool?
-    /// Secondi tra l'apertura del popover e "Inizia". nil se non misurabile.
+    /// Secondi tra l'apertura del pannello e l'inizio. nil se non misurabile.
     var startDelay: Double?
     /// Cambi di app durante la sessione. nil se il rilevamento era spento.
     var appSwitches: Int?
@@ -44,8 +44,31 @@ enum Phase: Equatable {
     case awaitingAnswer(start: Date, mode: Mode)
 }
 
-enum Screen {
+/// La sessione in corso, salvata su disco: sopravvive a chiusure, crash e riavvii.
+struct ActiveSession: Codable {
+    var start: Date
+    var end: Date
+    var mode: Mode
+    var awaitingAnswer: Bool
+    var startDelay: Double?
+    var appSwitches: Int?
+}
+
+enum Screen: Hashable {
     case welcome, home, stats, settings
+}
+
+/// Come si vede quanto manca, a pannello aperto. Si sceglie nelle impostazioni.
+enum Indicator: String, CaseIterable, Identifiable {
+    case ring, fill, bar
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .ring: return tr("Anello", "Ring")
+        case .fill: return tr("Riempimento", "Fill")
+        case .bar: return tr("Barra", "Bar")
+        }
+    }
 }
 
 enum AppInfo {

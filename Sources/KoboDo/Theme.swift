@@ -13,10 +13,14 @@ struct Theme: Codable, Identifiable, Equatable {
     }
     struct Glass: Codable, Equatable {
         var fill, stroke, highlight, selected: String
+        /// Opacità della carta quando la finestra è di vetro (0...1). Più basso, più si vede dietro.
+        var window: Double?
     }
 
     var id: String
     var name: String
+    /// Nomi tradotti, per codice lingua ("en"). Se manca, si usa `name`.
+    var names: [String: String]?
     var appearance: String
     var display: String?
     var colors: Colors
@@ -24,6 +28,8 @@ struct Theme: Codable, Identifiable, Equatable {
     var glass: Glass
 
     var isDark: Bool { appearance == "dark" }
+    var displayName: String { names?[Lang.current.rawValue] ?? name }
+    var windowOpacity: Double { glass.window ?? 0.72 }
     var ink: Color { Color(hex: colors.ink) }
     var quiet: Color { Color(hex: colors.quiet) }
     var hairline: Color { Color(hex: colors.hairline) }
@@ -48,7 +54,7 @@ struct Theme: Codable, Identifiable, Equatable {
 
     /// Solo se `themes.json` manca o è illeggibile: un tema neutro per non lasciare l'app vuota.
     static let emergency = Theme(
-        id: "emergenza", name: "Neutro", appearance: "light", display: "default",
+        id: "emergenza", name: "Neutro", names: ["en": "Neutral"], appearance: "light", display: "default",
         colors: .init(paperTop: "#F5F5F5", paperBottom: "#E0E0E0", ink: "#202020", quiet: "#5A5A5A",
                       hairline: "#20202020", sunken: "#E6E6E6", accent: "#4F6B4A"),
         session: .init(paper: "#262626", ink: "#E8E8E8", quiet: "#A0A0A0",
@@ -60,6 +66,8 @@ struct Theme: Codable, Identifiable, Equatable {
 /// Un tema "virtuale" che segue l'aspetto di macOS: sceglie un tema chiaro o uno scuro.
 struct SystemRule: Codable, Equatable {
     var id, name, light, dark: String
+    var names: [String: String]?
+    var displayName: String { names?[Lang.current.rawValue] ?? name }
 }
 
 struct ThemeFile: Codable {
@@ -76,6 +84,8 @@ final class ThemeStore: ObservableObject {
         didSet { UserDefaults.standard.set(selectedID, forKey: "themeID") }
     }
     @Published private(set) var system: SystemRule?
+    /// Errore di lettura di un themes.json: si mostra nelle impostazioni invece di tacere.
+    @Published private(set) var loadError: String?
     private var defaultID = Theme.emergency.id
     private var appearanceObserver: NSObjectProtocol?
 
@@ -124,24 +134,52 @@ final class ThemeStore: ObservableObject {
         var loaded: [Theme] = []
         var fallback = Theme.emergency.id
         var rule: SystemRule?
+        var errors: [String] = []
         let decoder = JSONDecoder()
-        if let url = Bundle.main.url(forResource: "themes", withExtension: "json"),
-           let data = try? Data(contentsOf: url),
-           let file = try? decoder.decode(ThemeFile.self, from: data) {
-            loaded = file.themes
-            fallback = file.defaultTheme
-            rule = file.system
+        if let url = Bundle.main.url(forResource: "themes", withExtension: "json") {
+            do {
+                let file = try decoder.decode(ThemeFile.self, from: Data(contentsOf: url))
+                loaded = file.themes
+                fallback = file.defaultTheme
+                rule = file.system
+            } catch {
+                errors.append(tr("Temi di serie", "Built-in themes") + ": " + Self.describe(error))
+            }
         }
-        if let data = try? Data(contentsOf: Self.userFileURL),
-           let file = try? decoder.decode(ThemeFile.self, from: data) {
-            if let r = file.system { rule = r }
-            for t in file.themes {
-                if let i = loaded.firstIndex(where: { $0.id == t.id }) { loaded[i] = t } else { loaded.append(t) }
+        if FileManager.default.fileExists(atPath: Self.userFileURL.path) {
+            do {
+                let file = try decoder.decode(ThemeFile.self, from: Data(contentsOf: Self.userFileURL))
+                if let r = file.system { rule = r }
+                for t in file.themes {
+                    if let i = loaded.firstIndex(where: { $0.id == t.id }) { loaded[i] = t } else { loaded.append(t) }
+                }
+            } catch {
+                errors.append(tr("Il tuo themes.json", "Your themes.json") + ": " + Self.describe(error))
             }
         }
         themes = loaded.isEmpty ? [Theme.emergency] : loaded
         defaultID = fallback
         system = rule
+        loadError = errors.isEmpty ? nil : errors.joined(separator: "\n")
+    }
+
+    /// Un messaggio leggibile: dove si trova l'errore nel file e che cosa non va.
+    static func describe(_ error: Error) -> String {
+        func path(_ c: [CodingKey]) -> String {
+            c.map { $0.intValue.map { "[\($0)]" } ?? $0.stringValue }.joined(separator: ".")
+        }
+        switch error {
+        case DecodingError.keyNotFound(let key, let ctx):
+            let p = path(ctx.codingPath)
+            return tr("manca \"\(key.stringValue)\"", "missing \"\(key.stringValue)\"") + (p.isEmpty ? "" : " (\(p))")
+        case DecodingError.typeMismatch(_, let ctx), DecodingError.valueNotFound(_, let ctx):
+            return tr("valore sbagliato in ", "wrong value at ") + path(ctx.codingPath)
+        case DecodingError.dataCorrupted(let ctx):
+            return ctx.codingPath.isEmpty ? tr("il JSON non è valido", "the JSON is not valid")
+                : tr("valore non valido in ", "invalid value at ") + path(ctx.codingPath)
+        default:
+            return error.localizedDescription
+        }
     }
 }
 
@@ -160,48 +198,65 @@ extension Color {
     }
 }
 
-/// Il vetro vive solo sui controlli: segmenti, sasso, Sì/No, anello di chiusura.
-struct GlassControl<S: Shape>: ViewModifier {
+/// Vetro sui controlli: Liquid Glass su macOS 26+, materiale altrove. Un bordo di luce lo rende leggibile
+/// anche su fondi scuri e uniformi.
+struct GlassControl<S: InsettableShape>: ViewModifier {
     let shape: S
     let theme: Theme
     var interactive = true
 
     func body(content: Content) -> some View {
+        let rim = shape.strokeBorder(
+            LinearGradient(colors: [Color(hex: theme.glass.highlight), Color(hex: theme.glass.stroke).opacity(0.25)],
+                           startPoint: .top, endPoint: .bottom),
+            lineWidth: 1)
+            .allowsHitTesting(false)
         if #available(macOS 26.0, *) {
-            if interactive { content.glassEffect(.regular.interactive(), in: shape) }
-            else { content.glassEffect(.regular, in: shape) }
+            let g = Glass.regular.tint(Color(hex: theme.glass.fill))
+            content
+                .glassEffect(interactive ? g.interactive() : g, in: shape)
+                .overlay(rim)
         } else {
             content
                 .background(shape.fill(.ultraThinMaterial))
                 .background(shape.fill(Color(hex: theme.glass.fill)))
-                .overlay(shape.stroke(Color(hex: theme.glass.stroke), lineWidth: 1))
+                .overlay(rim)
         }
     }
 }
 
 extension View {
-    func glass<S: Shape>(_ shape: S, theme: Theme, interactive: Bool = true) -> some View {
+    func glass<S: InsettableShape>(_ shape: S, theme: Theme, interactive: Bool = true) -> some View {
         modifier(GlassControl(shape: shape, theme: theme, interactive: interactive))
     }
 }
 
-/// Sfondo del popover: carta con macchie di colore sfocate e ferme. Dà al vetro qualcosa da rifrangere.
+/// Sfondo del pannello: carta sfumata con macchie di colore sfocate e ferme. Con la finestra di vetro
+/// la carta è un po' trasparente e lascia passare il desktop, rifratto dal vetro.
 struct Backdrop: View {
     let theme: Theme
     let session: Bool
+    let glass: Bool
 
     var body: some View {
         let dark = theme.isDark
         ZStack {
             Rectangle().fill(theme.paper)
-            Circle().fill(theme.accent.opacity(dark ? 0.30 : 0.34)).frame(width: 220, height: 220)
-                .blur(radius: 46).offset(x: -110, y: -170)
+            Circle().fill(theme.accent.opacity(dark ? 0.34 : 0.36)).frame(width: 240, height: 240)
+                .blur(radius: 50).offset(x: -110, y: -180)
             Circle().fill(Color(hex: theme.colors.paperBottom).opacity(dark ? 0.9 : 1)).frame(width: 260, height: 260)
-                .blur(radius: 50).offset(x: 120, y: 190)
+                .blur(radius: 50).offset(x: 120, y: 200)
             Circle().fill(Color.white.opacity(dark ? 0.07 : 0.55)).frame(width: 150, height: 150)
                 .blur(radius: 36).offset(x: 70, y: -40)
-            Rectangle().fill(Color(hex: theme.session.paper)).opacity(session ? 1 : 0)
+            ZStack {
+                Rectangle().fill(Color(hex: theme.session.paper))
+                Circle().fill(Color(hex: theme.session.field.last ?? "#555555").opacity(0.5))
+                    .frame(width: 260, height: 260).blur(radius: 60).offset(x: -100, y: -200)
+            }
+            .opacity(session ? 1 : 0)
         }
+        // Durante la sessione la carta è più piena: il conto alla rovescia deve restare leggibile.
+        .opacity(glass ? (session ? max(theme.windowOpacity, 0.9) : theme.windowOpacity) : 1)
         .clipped()
         .ignoresSafeArea()
     }
@@ -213,20 +268,5 @@ struct PressStyle: ButtonStyle {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.65), value: configuration.isPressed)
-    }
-}
-
-/// Rende trasparente la finestra del popover, così gli angoli arrotondati del contenuto sono quelli che si vedono.
-struct WindowStyler: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { let v = NSView(); apply(v); return v }
-    func updateNSView(_ v: NSView, context: Context) { apply(v) }
-    private func apply(_ v: NSView) {
-        DispatchQueue.main.async {
-            guard let w = v.window else { return }
-            w.isOpaque = false
-            w.backgroundColor = .clear
-            w.hasShadow = true
-            w.invalidateShadow()
-        }
     }
 }
