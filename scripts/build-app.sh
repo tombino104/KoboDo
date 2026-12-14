@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-0.5.0}"
+VERSION="${VERSION:-0.5.1}"
 APP="build/KoboDo.app"
 
 ARCHS=(--arch "$(uname -m)")

@@ -201,7 +201,7 @@ struct IdleView: View {
                         Text(m.title).font(.system(size: 14, weight: .semibold))
                         Text("\(m.minutes) min").font(.system(size: 12)).foregroundStyle(t.quiet)
                         if store.breaksEnabled {
-                            Text(tr("pausa \(m.breakMinutes)", "break \(m.breakMinutes)"))
+                            Text(tr("pausa \(store.breakMinutes(m))", "break \(store.breakMinutes(m))"))
                                 .font(.system(size: 10, weight: .medium)).foregroundStyle(t.quiet.opacity(0.8))
                         }
                     }
@@ -556,7 +556,7 @@ struct BreakOfferView: View {
 
     var body: some View {
         let t = themes.current
-        let minutes: Int = { if case let .breakOffer(m, _) = store.phase { return m.breakMinutes }; return 5 }()
+        let minutes: Int = { if case let .breakOffer(m, _) = store.phase { return store.breakMinutes(m) }; return 5 }()
         VStack(alignment: .leading, spacing: 20) {
             Text(tr("Sessione salvata", "Session saved"))
                 .font(.system(size: 13)).foregroundStyle(t.quiet)

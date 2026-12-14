@@ -14,8 +14,9 @@ enum Mode: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// Pausa consigliata dopo la sessione, in minuti.
-    var breakMinutes: Int {
+    /// Pausa di partenza dopo la sessione, in minuti (Pomodoro, DeskTime, cicli di 90 minuti).
+    /// Si cambia nelle Impostazioni: vedi `Store.breakMinutes(_:)`.
+    var defaultBreak: Int {
         switch self {
         case .breve: return 5
         case .medio: return 17

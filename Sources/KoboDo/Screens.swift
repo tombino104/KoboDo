@@ -276,8 +276,9 @@ struct SettingsView: View {
         .padding(.bottom, 12)
         Hairline(theme: t)
         toggleRow(tr("Proponi una pausa", "Suggest a break"),
-                  tr("Dopo ogni sessione: 5, 17 o 20 minuti, secondo la durata.",
-                     "After each session: 5, 17 or 20 minutes, depending on its length."), $store.breaksEnabled, t)
+                  tr("Dopo ogni sessione, lunga quanto scegli qui sotto.",
+                     "After each session, as long as you choose below."), $store.breaksEnabled, t)
+        if store.breaksEnabled { breakLengths(t) }
         toggleRow(tr("Apri il pannello alla fine", "Open the panel at the end"),
                   tr("A fine sessione e a fine pausa, senza rubare la tastiera.",
                      "When a session or break ends, without taking the keyboard."), $store.openAtEnd, t)
@@ -453,6 +454,61 @@ struct SettingsView: View {
             .padding(.vertical, 9)
             Hairline(theme: t)
         }
+    }
+
+    /// Una riga per modalità, con − e + in vetro. I valori di partenza sono convenzioni, non leggi.
+    private func breakLengths(_ t: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Mode.allCases) { m in
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(m.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(t.ink)
+                        Text(tr("dopo \(m.minutes) min", "after \(m.minutes) min"))
+                            .font(.system(size: 11)).foregroundStyle(t.quiet)
+                    }
+                    Spacer(minLength: 0)
+                    stepButton("minus", t, store.breakMinutes(m) > Store.breakRange.lowerBound) {
+                        store.setBreak(m, store.breakMinutes(m) - 1)
+                    }
+                    Text("\(store.breakMinutes(m)) min")
+                        .font(.system(size: 14, weight: .semibold)).monospacedDigit().foregroundStyle(t.ink)
+                        .frame(width: 58)
+                        .contentTransition(.numericText())
+                        .animation(.smooth(duration: 0.25), value: store.breakMinutes(m))
+                    stepButton("plus", t, store.breakMinutes(m) < Store.breakRange.upperBound) {
+                        store.setBreak(m, store.breakMinutes(m) + 1)
+                    }
+                }
+                .padding(.vertical, 7)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(tr("Si parte da Pomodoro (25+5), dai dati di DeskTime (52+17) e dai cicli di circa 90 minuti. Sono convenzioni, non regole: prova e regola.",
+                        "Defaults come from Pomodoro (25+5), DeskTime's data (52+17) and roughly 90-minute cycles. They're conventions, not rules: try and adjust."))
+                    .font(.system(size: 11)).foregroundStyle(t.quiet)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !store.breakLengths.isEmpty {
+                    Button(tr("Ripristina", "Reset")) { store.resetBreaks() }
+                        .buttonStyle(PressStyle())
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(t.accent)
+                        .fixedSize()
+                }
+            }
+            .padding(.top, 4)
+            .padding(.bottom, 11)
+            Hairline(theme: t)
+        }
+    }
+
+    private func stepButton(_ symbol: String, _ t: Theme, _ enabled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(t.ink)
+                .frame(width: 30, height: 30).contentShape(Circle())
+        }
+        .buttonStyle(PressStyle())
+        .glass(Circle(), theme: t)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.35)
+        .accessibilityLabel(symbol == "plus" ? tr("Più lunga", "Longer") : tr("Più corta", "Shorter"))
     }
 
     private func toggleRow(_ title: String, _ detail: String, _ on: Binding<Bool>, _ t: Theme) -> some View {

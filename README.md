@@ -24,11 +24,13 @@
 | Medium | 52 min | 17 min |
 | Long | 90 min | 20 min |
 
+These are starting points, not rules: Pomodoro (25+5), DeskTime's data (52+17) and roughly 90-minute cycles. Change any break, from 1 to 60 minutes, in **Settings → Session**.
+
 **2 · During.** The panel stays out of the way. Open it to see the time left, drawn the way you prefer: a closing ring, a rising fill or a bar. To end early, hold the button for two seconds. There is no penalty.
 
 <p align="center"><img src="docs/images/indicators.jpg" alt="The three time-left indicators: ring, fill and bar" width="100%"></p>
 
-**3 · End, and a break.** When time is up, the panel opens by itself, without taking your keyboard. One factual question: *did you touch your phone?* Then KoboDo suggests a break that fits the session you just did. Start it or skip it. When the break is over, the panel opens again so you know.
+**3 · End, and a break.** When time is up, the panel opens by itself, without taking your keyboard. One factual question: *did you touch your phone?* Then KoboDo suggests a break of the length you set for that session. Start it or skip it. When the break is over, the panel opens again so you know.
 
 <p align="center"><img src="docs/images/ending.jpg" alt="End of a session: the question, the break offer, the break timer" width="100%"></p>
 

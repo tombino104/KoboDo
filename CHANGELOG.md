@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Break lengths are adjustable in Settings → Session, from 1 to 60 minutes for each mode, with a button to go back to the defaults. Settings also say where the defaults come from.
+
 ## 0.5.0
 
 - Breaks. After each session KoboDo suggests a break that fits it: 5 minutes after Short, 17 after Medium, 20 after Long. Start it or skip it. The break has its own timer and menu bar icon, and survives restarts like a session. You can turn breaks off in Settings.

@@ -24,11 +24,13 @@
 | Medio | 52 min | 17 min |
 | Lungo | 90 min | 20 min |
 
+Sono punti di partenza, non regole: il Pomodoro (25+5), i dati di DeskTime (52+17) e i cicli di circa 90 minuti. Puoi cambiare ogni pausa, da 1 a 60 minuti, in **Impostazioni → Sessione**.
+
 **2 · Durante.** Il pannello non disturba. Aprilo per vedere quanto manca, nel modo che preferisci: un anello che si chiude, un riempimento che sale o una barra. Per chiudere prima, tieni premuto il pulsante per due secondi. Nessuna penalità.
 
 <p align="center"><img src="docs/images/indicators.it.jpg" alt="I tre indicatori del tempo rimasto: anello, riempimento e barra" width="100%"></p>
 
-**3 · Fine, e una pausa.** Allo scadere il pannello si apre da solo, senza prenderti la tastiera. Una sola domanda, fattuale: *hai toccato il telefono?* Poi KoboDo ti propone una pausa adatta alla sessione appena fatta. La inizi o la salti. Quando la pausa finisce, il pannello si riapre per avvisarti.
+**3 · Fine, e una pausa.** Allo scadere il pannello si apre da solo, senza prenderti la tastiera. Una sola domanda, fattuale: *hai toccato il telefono?* Poi KoboDo ti propone una pausa della durata che hai scelto per quella sessione. La inizi o la salti. Quando la pausa finisce, il pannello si riapre per avvisarti.
 
 <p align="center"><img src="docs/images/ending.it.jpg" alt="Fine sessione: la domanda, la proposta di pausa, il timer della pausa" width="100%"></p>
 

@@ -53,6 +53,24 @@ final class Store: ObservableObject {
     @Published var breaksEnabled = pref("breaksEnabled", true) {
         didSet { Prefs.d.set(breaksEnabled, forKey: "breaksEnabled") }
     }
+    /// Durata della pausa per modalità, in minuti. Solo i valori cambiati vengono salvati.
+    @Published private(set) var breakLengths: [String: Int] = Prefs.d.dictionary(forKey: "breakLengths") as? [String: Int] ?? [:]
+
+    static let breakRange = 1...60
+
+    func breakMinutes(_ m: Mode) -> Int { breakLengths[m.rawValue] ?? m.defaultBreak }
+
+    func setBreak(_ m: Mode, _ minutes: Int) {
+        let v = min(Store.breakRange.upperBound, max(Store.breakRange.lowerBound, minutes))
+        if v == m.defaultBreak { breakLengths[m.rawValue] = nil } else { breakLengths[m.rawValue] = v }
+        Prefs.d.set(breakLengths, forKey: "breakLengths")
+    }
+
+    func resetBreaks() {
+        breakLengths = [:]
+        Prefs.d.removeObject(forKey: "breakLengths")
+    }
+
     /// A fine sessione (e a fine pausa) il pannello si apre da solo.
     @Published var openAtEnd = pref("openAtEnd", true) {
         didSet { Prefs.d.set(openAtEnd, forKey: "openAtEnd") }
@@ -256,9 +274,9 @@ final class Store: ObservableObject {
         guard case let .breakOffer(mode, id) = phase else { return }
         mark(id, tookBreak: true)
         let now = Date()
-        let end = now.addingTimeInterval(TimeInterval(mode.breakMinutes * 60))
+        let end = now.addingTimeInterval(TimeInterval(breakMinutes(mode) * 60))
         phase = .resting(start: now, end: end, record: id)
-        remainingMinutes = mode.breakMinutes
+        remainingMinutes = breakMinutes(mode)
         schedule(end: end)
         saveActive()
     }
