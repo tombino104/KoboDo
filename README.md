@@ -12,7 +12,7 @@
   <a href="README.it.md">Italiano</a>
 </p>
 
-<p align="center"><img src="docs/images/hero.jpg" alt="KoboDo: the start screen, a session in progress, and the statistics, under the menu bar" width="100%"></p>
+<p align="center"><img src="docs/images/English/hero.jpg" alt="KoboDo: the start screen, a session in progress, and the statistics, under the menu bar" width="100%"></p>
 
 ## How a session goes
 
@@ -28,15 +28,15 @@ These are starting points, not rules: Pomodoro (25+5), DeskTime's data (52+17) a
 
 **2 · During.** The panel stays out of the way. Open it to see the time left, drawn the way you prefer: a closing ring, a rising fill or a bar. To end early, hold the button for two seconds. There is no penalty.
 
-<p align="center"><img src="docs/images/indicators.jpg" alt="The three time-left indicators: ring, fill and bar" width="100%"></p>
+<p align="center"><img src="docs/images/English/indicators.jpg" alt="The three time-left indicators: ring, fill and bar" width="100%"></p>
 
 **3 · End, and a break.** When time is up, the panel opens by itself, without taking your keyboard. One factual question: *did you touch your phone?* Then one to five stars for how good your focus really was. Not how you wish it went. Then KoboDo suggests a break of the length you set for that session. Start it or skip it. When the break is over, the panel opens again so you know.
 
-<p align="center"><img src="docs/images/ending.jpg" alt="End of a session: the phone question, the focus stars, the break offer" width="100%"></p>
+<p align="center"><img src="docs/images/English/ending.jpg" alt="End of a session: the phone question, the focus stars, the break offer" width="100%"></p>
 
 If you'd rather nothing opened by itself, turn off **Open the panel at the end** in Settings. The menu bar icon still tells you where you are:
 
-<p align="center"><img src="docs/images/menubar.png" alt="Menu bar icon states: ready, in a session, done, on a break" width="80%"></p>
+<p align="center"><img src="docs/images/English/menubar.png" alt="Menu bar icon states: ready, in a session, done, on a break" width="80%"></p>
 
 ## It works to become useless
 
@@ -51,7 +51,7 @@ KoboDo watches only your honest answers, and steps aside as you need it less.
 
 If the phone comes back, KoboDo goes back to asking every time. There is nothing to lose and nothing to defend. Letting it go turns off start at login, quits, and shows the app in Finder so you can drag it to the Trash.
 
-<p align="center"><img src="docs/images/path.jpg" alt="Why KoboDo blocks nothing, the light touch stage, and the moment it lets you go" width="100%"></p>
+<p align="center"><img src="docs/images/English/path.jpg" alt="Why KoboDo blocks nothing, the light touch stage, and the moment it lets you go" width="100%"></p>
 
 ## Statistics, without streaks
 
@@ -67,13 +67,13 @@ Only outside sessions, and only things that were actually measured. There are no
 - How long it takes you to start (the goal is under 2 minutes).
 - If you turn it on, how many times you switched apps.
 
-<p align="center"><img src="docs/images/stats-settings.jpg" alt="The statistics and the settings" width="72%"></p>
+<p align="center"><img src="docs/images/English/stats-settings.jpg" alt="The statistics and the settings" width="72%"></p>
 
 ## Themes
 
 Paper, Sage and Night, or **System**, which follows light and dark mode. Every color lives in one JSON file, and you can add your own.
 
-<p align="center"><img src="docs/images/themes.jpg" alt="The Paper, Sage and Night themes" width="100%"></p>
+<p align="center"><img src="docs/images/English/themes.jpg" alt="The Paper, Sage and Night themes" width="100%"></p>
 
 ## Everything else
 

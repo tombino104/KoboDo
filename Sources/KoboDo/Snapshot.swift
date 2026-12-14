@@ -48,6 +48,7 @@ enum Snapshot {
                 .init(theme: "notte", setup: { $0.screen = .stats }),
                 .init(theme: "carta", setup: { $0.screen = .settings }),
             ]), dir.appendingPathComponent("stats-settings\(sfx).png"))
+            save(SocialCard(), dir.appendingPathComponent("og\(sfx).png"))
             save(MenuBarStrip(), dir.appendingPathComponent("menubar\(sfx).png"))
         }
         UserDefaults().removePersistentDomain(forName: suite)
@@ -249,5 +250,37 @@ struct MenuBarStrip: View {
         .frame(width: 900)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .padding(20)
+    }
+}
+
+/// Anteprima per i link condivisi (1200×630): icona, nome, una frase, un pannello.
+struct SocialCard: View {
+    var body: some View {
+        ZStack {
+            Wallpaper()
+            HStack(spacing: 56) {
+                VStack(alignment: .leading, spacing: 18) {
+                    if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+                       let icon = NSImage(contentsOf: url) {
+                        Image(nsImage: icon).resizable().interpolation(.high).frame(width: 112, height: 112)
+                    }
+                    Text("KoboDo").font(.system(size: 64, weight: .regular, design: .serif)).foregroundStyle(.white)
+                    Text(tr("Impara a staccarti dal telefono mentre studi.",
+                            "Learn to put your phone down while you study."))
+                        .font(.system(size: 30, weight: .regular, design: .serif))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(tr("Per Mac · Non blocca niente", "For Mac · Blocks nothing"))
+                        .font(.system(size: 20, weight: .medium)).foregroundStyle(.white.opacity(0.65))
+                }
+                .frame(width: 560, alignment: .leading)
+                Snapshot.panel(.init(theme: "carta", setup: { $0.indicator = .ring; $0.demo(phase: Snapshot.running()) }))
+                    .scaleEffect(0.95)
+                    .frame(height: 540)
+                    .offset(y: 70)
+            }
+        }
+        .frame(width: 1200, height: 630)
+        .clipped()
     }
 }

@@ -12,7 +12,7 @@
   <a href="README.md">English</a>
 </p>
 
-<p align="center"><img src="docs/images/hero.it.jpg" alt="KoboDo: la schermata iniziale, una sessione in corso e le statistiche, sotto la barra dei menu" width="100%"></p>
+<p align="center"><img src="docs/images/Italiano/hero.it.jpg" alt="KoboDo: la schermata iniziale, una sessione in corso e le statistiche, sotto la barra dei menu" width="100%"></p>
 
 ## Com'è una sessione
 
@@ -28,15 +28,15 @@ Sono punti di partenza, non regole: il Pomodoro (25+5), i dati di DeskTime (52+1
 
 **2 · Durante.** Il pannello non disturba. Aprilo per vedere quanto manca, nel modo che preferisci: un anello che si chiude, un riempimento che sale o una barra. Per chiudere prima, tieni premuto il pulsante per due secondi. Nessuna penalità.
 
-<p align="center"><img src="docs/images/indicators.it.jpg" alt="I tre indicatori del tempo rimasto: anello, riempimento e barra" width="100%"></p>
+<p align="center"><img src="docs/images/Italiano/indicators.it.jpg" alt="I tre indicatori del tempo rimasto: anello, riempimento e barra" width="100%"></p>
 
 **3 · Fine, e una pausa.** Allo scadere il pannello si apre da solo, senza prenderti la tastiera. Una domanda fattuale: *hai toccato il telefono?* Poi da una a cinque stelle per com'è stato davvero il focus. Non come avresti voluto. Poi KoboDo ti propone una pausa della durata che hai scelto per quella sessione. La inizi o la salti. Quando la pausa finisce, il pannello si riapre per avvisarti.
 
-<p align="center"><img src="docs/images/ending.it.jpg" alt="Fine sessione: la domanda sul telefono, le stelle del focus, la proposta di pausa" width="100%"></p>
+<p align="center"><img src="docs/images/Italiano/ending.it.jpg" alt="Fine sessione: la domanda sul telefono, le stelle del focus, la proposta di pausa" width="100%"></p>
 
 Se preferisci che non si apra niente da solo, disattiva **Apri il pannello alla fine** nelle Impostazioni. L'icona nella barra dei menu ti dice comunque a che punto sei:
 
-<p align="center"><img src="docs/images/menubar.it.png" alt="Stati dell'icona nella barra dei menu: pronta, in sessione, finita, in pausa" width="80%"></p>
+<p align="center"><img src="docs/images/Italiano/menubar.it.png" alt="Stati dell'icona nella barra dei menu: pronta, in sessione, finita, in pausa" width="80%"></p>
 
 ## Lavora per diventare inutile
 
@@ -51,7 +51,7 @@ KoboDo guarda solo le tue risposte oneste, e si fa da parte man mano che ti serv
 
 Se il telefono torna, KoboDo ricomincia a chiedere ogni volta. Non c'è niente da perdere né da difendere. Lasciarla andare spegne l'avvio con il Mac, la chiude e ti mostra l'app nel Finder, da trascinare nel Cestino.
 
-<p align="center"><img src="docs/images/path.it.jpg" alt="Perché KoboDo non blocca niente, la tappa Leggerezza e il momento in cui ti lascia andare" width="100%"></p>
+<p align="center"><img src="docs/images/Italiano/path.it.jpg" alt="Perché KoboDo non blocca niente, la tappa Leggerezza e il momento in cui ti lascia andare" width="100%"></p>
 
 ## Statistiche, senza serie
 
@@ -67,13 +67,13 @@ Solo fuori dalle sessioni, e solo cose misurate davvero. Nessuna serie da difend
 - Il tempo che ci metti a iniziare (l'obiettivo è sotto i 2 minuti).
 - Se lo attivi, quante volte cambi app.
 
-<p align="center"><img src="docs/images/stats-settings.it.jpg" alt="Le statistiche e le impostazioni" width="72%"></p>
+<p align="center"><img src="docs/images/Italiano/stats-settings.it.jpg" alt="Le statistiche e le impostazioni" width="72%"></p>
 
 ## Temi
 
 Carta, Salvia e Notte, oppure **Sistema**, che segue la modalità chiara e scura. Tutti i colori stanno in un solo file JSON, e puoi aggiungere i tuoi.
 
-<p align="center"><img src="docs/images/themes.it.jpg" alt="I temi Carta, Salvia e Notte" width="100%"></p>
+<p align="center"><img src="docs/images/Italiano/themes.it.jpg" alt="I temi Carta, Salvia e Notte" width="100%"></p>
 
 ## Tutto il resto
 
