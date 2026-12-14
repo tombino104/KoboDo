@@ -1,12 +1,13 @@
 <h1 align="center">KoboDo</h1>
 
 <p align="center">
-  <b>Learn to put your phone down while you study.</b><br>
-  A macOS menu bar app that blocks nothing and works to make itself unnecessary.
+  <b>The useless app.</b><br>
+  A macOS menu bar app that helps you study without your phone. It blocks nothing, rewards nothing, and works until you don't need it any more.
 </p>
 
 <p align="center">
   <a href="https://github.com/tombino104/KoboDo/releases/latest"><b>Download</b></a> ·
+  <a href="https://kobodo.odoo.com/">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="CHANGELOG.md">What's new</a> ·
   <a href="README.it.md">Italiano</a>

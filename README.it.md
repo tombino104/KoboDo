@@ -1,12 +1,13 @@
 <h1 align="center">KoboDo</h1>
 
 <p align="center">
-  <b>Impara a staccarti dal telefono mentre studi.</b><br>
-  Un'app per la barra dei menu di macOS che non blocca niente e lavora per diventare inutile.
+  <b>L'app inutile.</b><br>
+  Un'app per la barra dei menu di macOS che ti aiuta a studiare senza telefono. Non blocca niente, non premia niente, e lavora finché non ti serve più.
 </p>
 
 <p align="center">
   <a href="https://github.com/tombino104/KoboDo/releases/latest"><b>Scarica</b></a> ·
+  <a href="https://kobodo.odoo.com/?lang=it">Sito</a> ·
   <a href="#installare">Installare</a> ·
   <a href="CHANGELOG.md">Novità</a> ·
   <a href="README.md">English</a>
