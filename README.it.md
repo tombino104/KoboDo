@@ -30,19 +30,37 @@ Sono punti di partenza, non regole: il Pomodoro (25+5), i dati di DeskTime (52+1
 
 <p align="center"><img src="docs/images/indicators.it.jpg" alt="I tre indicatori del tempo rimasto: anello, riempimento e barra" width="100%"></p>
 
-**3 · Fine, e una pausa.** Allo scadere il pannello si apre da solo, senza prenderti la tastiera. Una sola domanda, fattuale: *hai toccato il telefono?* Poi KoboDo ti propone una pausa della durata che hai scelto per quella sessione. La inizi o la salti. Quando la pausa finisce, il pannello si riapre per avvisarti.
+**3 · Fine, e una pausa.** Allo scadere il pannello si apre da solo, senza prenderti la tastiera. Una domanda fattuale: *hai toccato il telefono?* Poi da una a cinque stelle per com'è stato davvero il focus. Non come avresti voluto. Poi KoboDo ti propone una pausa della durata che hai scelto per quella sessione. La inizi o la salti. Quando la pausa finisce, il pannello si riapre per avvisarti.
 
-<p align="center"><img src="docs/images/ending.it.jpg" alt="Fine sessione: la domanda, la proposta di pausa, il timer della pausa" width="100%"></p>
+<p align="center"><img src="docs/images/ending.it.jpg" alt="Fine sessione: la domanda sul telefono, le stelle del focus, la proposta di pausa" width="100%"></p>
 
 Se preferisci che non si apra niente da solo, disattiva **Apri il pannello alla fine** nelle Impostazioni. L'icona nella barra dei menu ti dice comunque a che punto sei:
 
 <p align="center"><img src="docs/images/menubar.it.png" alt="Stati dell'icona nella barra dei menu: pronta, in sessione, finita, in pausa" width="80%"></p>
 
+## Lavora per diventare inutile
+
+KoboDo guarda solo le tue risposte oneste, e si fa da parte man mano che ti serve meno.
+
+| Tappa | Quando | Cosa cambia |
+|---|---|---|
+| Imparare | Dall'inizio | KoboDo chiede dopo ogni sessione. |
+| Costanza | 8 delle ultime 10 sessioni senza telefono | Ti propone una sessione predefinita più lunga. |
+| Leggerezza | 18 delle ultime 20 | Se sei d'accordo, chiede solo una sessione su tre. |
+| Libero | 27 delle ultime 30, in almeno tre settimane, con un focus buono | Ti dice che non ti serve più. Tienila in silenzio, o lasciala andare. |
+
+Se il telefono torna, KoboDo ricomincia a chiedere ogni volta. Non c'è niente da perdere né da difendere. Lasciarla andare spegne l'avvio con il Mac, la chiude e ti mostra l'app nel Finder, da trascinare nel Cestino.
+
+<p align="center"><img src="docs/images/path.it.jpg" alt="Perché KoboDo non blocca niente, la tappa Leggerezza e il momento in cui ti lascia andare" width="100%"></p>
+
 ## Statistiche, senza serie
 
 Solo fuori dalle sessioni, e solo cose misurate davvero. Nessuna serie da difendere.
 
-- Gli ultimi 7 giorni confrontati con i 7 precedenti: focus, sessioni, percentuale senza telefono.
+- Una frase sulla tua settimana, con il cambiamento più notevole, prima di ogni numero.
+- Gli ultimi 7 giorni confrontati con i 7 precedenti: focus, sessioni, percentuale senza telefono, qualità del focus.
+- La qualità del focus: la media delle tue stelle, in percentuale.
+- A che punto sei del percorso, e cosa serve per la tappa dopo.
 - Le sessioni senza telefono, e quante pause hai fatto davvero.
 - Il focus al giorno, al mese e in totale; la sessione media e la più lunga.
 - I risultati per durata, e la fascia oraria migliore.
@@ -65,7 +83,7 @@ Carta, Salvia e Notte, oppure **Sistema**, che segue la modalità chiara e scura
 - **Una scorciatoia da tastiera globale** per aprire il pannello, spenta di default. È ⌥⌘K e puoi cambiarla.
 - **Vibrazione del trackpad** quando il sasso entra nella conca.
 - **Esportazione** in CSV, **backup e ripristino** in JSON. Niente lascia il tuo Mac.
-- **Italiano e inglese.** Segue il sistema, oppure scegli tu.
+- **Inglese di default**, con l'italiano a un clic nelle Impostazioni. Oppure segue il sistema.
 - **Avvio all'accesso**, se lo vuoi.
 
 ## Installare
@@ -83,6 +101,16 @@ Carta, Salvia e Notte, oppure **Sistema**, che segue la modalità chiara e scura
    ```
 
 Serve macOS 14 o successivo.
+
+## Disinstallare, e i tuoi dati
+
+Trascina KoboDo da Applicazioni al Cestino. Le sessioni e le impostazioni restano sul Mac: se la reinstalli, ritrovi tutto com'era.
+
+Per togliere tutto:
+1. In KoboDo, **Impostazioni → Dati → Cancella tutte le statistiche**. Oppure elimina la cartella `~/Library/Application Support/KoboDo/`.
+2. Se vuoi, elimina anche `~/Library/Preferences/org.kobodo.app.plist` per azzerare le impostazioni.
+
+Alcune app di disinstallazione (come AppCleaner) eliminano questi file al posto tuo. In quel caso non resta niente.
 
 ## Aggiornare
 

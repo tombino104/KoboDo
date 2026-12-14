@@ -31,9 +31,14 @@ enum Snapshot {
             ]), dir.appendingPathComponent("indicators\(sfx).png"))
             save(Trio(title: nil, panels: [
                 .init(theme: "salvia", setup: { $0.demo(phase: .awaitingAnswer(start: Date(), mode: .medio)) }),
+                .init(theme: "salvia", setup: { $0.demo(phase: .awaitingAnswer(start: Date(), mode: .medio)); $0.answer(touchedPhone: false) }),
                 .init(theme: "salvia", setup: { $0.demo(phase: .breakOffer(mode: .medio, record: UUID())) }),
-                .init(theme: "salvia", setup: { $0.demo(phase: resting()) }),
             ]), dir.appendingPathComponent("ending\(sfx).png"))
+            save(Trio(title: nil, panels: [
+                .init(theme: "carta", setup: { $0.screen = .welcome }),
+                .init(theme: "salvia", setup: { $0.screen = .home; $0.demoMilestone = .light }),
+                .init(theme: "notte", setup: { $0.screen = .home; $0.demoMilestone = .free }),
+            ]), dir.appendingPathComponent("path\(sfx).png"))
             save(Trio(title: nil, panels: [
                 .init(theme: "carta", setup: { $0.screen = .home }),
                 .init(theme: "salvia", setup: { $0.screen = .home }),
@@ -82,7 +87,8 @@ enum Snapshot {
                                          focusedMinutes: early ? mode.minutes / 2 : mode.minutes,
                                          completed: !early, touchedPhone: early ? nil : touched,
                                          startDelay: Double(30 + next(200)), appSwitches: 2 + next(9),
-                                         tookBreak: early ? nil : next(4) != 0))
+                                         tookBreak: early ? nil : next(4) != 0,
+                                         quality: early ? nil : (touched ? 2 + next(2) : 3 + next(3))))
             }
         }
         return out

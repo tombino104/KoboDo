@@ -1,13 +1,13 @@
 import Foundation
 
-/// Lingua dell'interfaccia. "system" segue le preferenze di macOS (italiano se la prima lingua è l'italiano,
-/// altrimenti inglese).
+/// Lingua dell'interfaccia. Di default inglese; "system" segue le preferenze di macOS
+/// (italiano se la prima lingua è l'italiano, altrimenti inglese).
 enum Lang: String, CaseIterable, Identifiable {
     case system, it, en
     var id: String { rawValue }
 
     static var stored: Lang {
-        Lang(rawValue: Prefs.d.string(forKey: "language") ?? "") ?? .system
+        Lang(rawValue: Prefs.d.string(forKey: "language") ?? "") ?? .en
     }
 
     /// Lingua effettiva, mai `.system`.

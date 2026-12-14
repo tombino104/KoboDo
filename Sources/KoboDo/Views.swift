@@ -8,15 +8,19 @@ struct RootView: View {
     private var viewKey: String {
         switch store.phase {
         case .running: return "running"
-        case .awaitingAnswer: return "question"
+        case .awaitingAnswer: return store.pendingTouched == nil ? "question" : "stars"
         case .breakOffer: return "break-offer"
         case .resting: return "resting"
-        case .idle: return "idle-\(store.screen)"
+        case .idle:
+            if store.farewell { return "farewell" }
+            if store.screen == .home, let m = store.milestone { return "milestone-\(m)" }
+            if store.screen == .welcome { return "welcome-\(store.welcomeStep)" }
+            return "idle-\(store.screen)"
         }
     }
 
     private var showsNav: Bool {
-        store.phase == .idle && store.screen != .welcome
+        store.phase == .idle && store.screen != .welcome && !store.farewell
     }
 
     var body: some View {
@@ -28,15 +32,19 @@ struct RootView: View {
                 Group {
                     switch store.phase {
                     case .running: RunningView()
-                    case .awaitingAnswer: QuestionView()
+                    case .awaitingAnswer:
+                        if store.pendingTouched == nil { QuestionView() } else { StarsView() }
                     case .breakOffer: BreakOfferView()
                     case .resting: RestingView()
                     case .idle:
+                        if store.farewell { FarewellView() } else {
                         switch store.screen {
                         case .welcome: WelcomeView()
-                        case .home: IdleView()
+                        case .home:
+                            if let m = store.milestone { MilestoneView(milestone: m) } else { IdleView() }
                         case .stats: StatsView()
                         case .settings: SettingsView()
+                        }
                         }
                     }
                 }
@@ -96,14 +104,18 @@ struct NavBar: View {
         return Button {
             withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { store.screen = target }
         } label: {
-            HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 11, weight: .semibold))
-                Text(title).font(.system(size: 12, weight: on ? .semibold : .medium))
-                    .lineLimit(1).minimumScaleFactor(0.8)
+            // Solo la voce scelta mostra il nome: le altre restano icone, così nessuna lingua è stretta.
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: on ? 11 : 13, weight: .semibold))
+                if on {
+                    Text(title).font(.system(size: 12, weight: .semibold))
+                        .lineLimit(1).fixedSize()
+                        .transition(.opacity)
+                }
                 if badge { Circle().fill(Color(hex: "#C0553F")).frame(width: 6, height: 6) }
             }
             .foregroundStyle(on ? t.ink : t.quiet)
-            .frame(maxWidth: .infinity, minHeight: 34)
+            .frame(maxWidth: on ? .infinity : 62, minHeight: 34)
             .background {
                 if on {
                     Capsule()
@@ -116,6 +128,8 @@ struct NavBar: View {
             .contentShape(Capsule())
         }
         .buttonStyle(PressStyle())
+        .help(title)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
@@ -128,6 +142,44 @@ struct WelcomeView: View {
 
     var body: some View {
         let t = themes.current
+        if store.welcomeStep == 0 { why(t) } else { launch(t) }
+    }
+
+    /// Prima di tutto, il perché: altrimenti "non blocca niente" sembra un difetto.
+    private func why(_ t: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("KoboDo").font(.system(size: 13)).foregroundStyle(t.quiet)
+            Spacer(minLength: 0)
+            Text(tr("Non blocca niente.", "It doesn't block anything."))
+                .font(t.displayFont(34)).foregroundStyle(t.ink)
+            Text(tr("Un blocco funziona finché non lo togli. KoboDo ti aiuta a imparare a farne a meno.",
+                    "A blocker works until you switch it off. KoboDo helps you learn to do without one."))
+                .font(.system(size: 14)).foregroundStyle(t.quiet)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 12) {
+                point("hand.raised", tr("Il telefono lo metti via tu. Nessuno ti obbliga.",
+                                        "You put the phone away yourself. Nobody forces you."), t)
+                point("questionmark.circle", tr("Alla fine, una domanda onesta e qualche stella.",
+                                                "At the end, one honest question and a few stars."), t)
+                point("leaf", tr("Quando non ti servirà più, sarà KoboDo a dirtelo.",
+                                 "When you no longer need it, KoboDo will tell you."), t)
+            }
+            .padding(.top, 4)
+            Spacer(minLength: 0)
+            choice(tr("Continua", "Continue"), t) { store.welcomeStep = 1 }
+        }
+    }
+
+    private func point(_ icon: String, _ text: String, _ t: Theme) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(t.accent)
+                .frame(width: 18)
+            Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(t.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func launch(_ t: Theme) -> some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("KoboDo")
                 .font(.system(size: 13)).foregroundStyle(t.quiet)
@@ -648,5 +700,209 @@ struct BreakRing: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Pausa: mancano \(Fmt.clock(left))", "Break: \(Fmt.clock(left)) left"))
+    }
+}
+
+// MARK: - 3b · Stelle: quanto è stato buono il focus
+
+struct StarsView: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
+    @StateObject private var pick = Pick()
+
+    final class Pick: ObservableObject { @Published var hover = 0; @Published var chosen = 0 }
+
+    private var labels: [String] {
+        [tr("Disperso", "Scattered"), tr("A tratti", "On and off"), tr("Discreto", "Fair"),
+         tr("Buono", "Good"), tr("Profondo", "Deep")]
+    }
+
+    var body: some View {
+        let t = themes.current
+        let lit = pick.chosen > 0 ? pick.chosen : pick.hover
+        VStack(alignment: .leading, spacing: 20) {
+            Button { store.unanswer() } label: {
+                Label(tr("Telefono: \(store.pendingTouched == true ? "sì" : "no")",
+                         "Phone: \(store.pendingTouched == true ? "yes" : "no")"), systemImage: "chevron.left")
+                    .font(.system(size: 13)).foregroundStyle(t.quiet)
+            }
+            .buttonStyle(PressStyle())
+            Spacer(minLength: 0)
+            Text(tr("Com'è stato il focus?", "How was your focus?"))
+                .font(t.displayFont(36)).foregroundStyle(t.ink)
+            HStack(spacing: 6) {
+                ForEach(1...5, id: \.self) { i in
+                    Button {
+                        guard pick.chosen == 0 else { return }
+                        pick.chosen = i
+                        store.haptic(.levelChange)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { store.rate(i) }
+                    } label: {
+                        Image(systemName: i <= lit ? "star.fill" : "star")
+                            .font(.system(size: 28, weight: .medium))
+                            .foregroundStyle(i <= lit ? t.accent : t.quiet.opacity(0.6))
+                            .scaleEffect(pick.chosen == i ? 1.18 : 1)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .onHover { inside in if inside { pick.hover = i } else if pick.hover == i { pick.hover = 0 } }
+                    .accessibilityLabel(tr("\(i) stelle, \(labels[i - 1])", "\(i) stars, \(labels[i - 1])"))
+                }
+            }
+            .padding(.vertical, 6)
+            .glass(Capsule(), theme: t, interactive: false)
+            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: lit)
+            Text(lit > 0 ? labels[lit - 1] : " ")
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(t.ink)
+                .frame(maxWidth: .infinity)
+                .contentTransition(.opacity)
+            Spacer(minLength: 0)
+            Rectangle().fill(t.hairline).frame(height: 1)
+            Text(tr("Non come avresti voluto: come è andata davvero.",
+                    "Not how you wish it went: how it really went."))
+                .font(.system(size: 14)).foregroundStyle(t.quiet)
+        }
+    }
+}
+
+// MARK: - Percorso: i momenti in cui KoboDo si fa da parte
+
+struct MilestoneView: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
+    let milestone: Milestone
+
+    var body: some View {
+        let t = themes.current
+        let s = store.stats
+        VStack(alignment: .leading, spacing: 16) {
+            Text(kicker(s)).font(.system(size: 13, weight: .medium)).foregroundStyle(t.accent)
+            Spacer(minLength: 0)
+            Text(title).font(t.displayFont(32)).foregroundStyle(t.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.system(size: 14)).foregroundStyle(t.quiet)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            VStack(spacing: 10) {
+                big(primary, t) {
+                    store.acceptMilestone()
+                }
+                if let sec = secondary {
+                    Button(sec) {
+                        if milestone == .free { store.closeMilestone(); store.farewell = true } else { store.closeMilestone() }
+                    }
+                    .buttonStyle(PressStyle())
+                    .font(.system(size: 14)).foregroundStyle(t.quiet)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                }
+            }
+        }
+    }
+
+    private func kicker(_ s: Stats) -> String {
+        switch milestone {
+        case .steady: return tr("8 delle ultime 10 sessioni senza telefono", "8 of your last 10 sessions phone-free")
+        case .light: return tr("18 delle ultime 20 senza telefono", "18 of your last 20 phone-free")
+        case .free: return tr("Tre settimane, il telefono lasciato stare", "Three weeks, phone left alone")
+        case .back: return tr("Il telefono è tornato", "The phone came back")
+        }
+    }
+
+    private var title: String {
+        switch milestone {
+        case .steady:
+            return store.longerMode == nil ? tr("Stai diventando costante.", "You're getting steady.")
+                : tr("Provi una sessione più lunga?", "Try a longer session?")
+        case .light: return tr("La domanda quasi non serve più.", "You hardly need the question.")
+        case .free: return tr("Non ti servo più.", "You don't need me any more.")
+        case .back: return tr("Si torna a chiedere sempre.", "Back to asking every time.")
+        }
+    }
+
+    private var text: String {
+        switch milestone {
+        case .steady:
+            if let l = store.longerMode {
+                return tr("Hai preso il ritmo. \(l.title) dura \(l.minutes) minuti: se vuoi, diventa la tua modalità predefinita. Puoi sempre sceglierne un'altra.",
+                          "You've found the rhythm. \(l.title) lasts \(l.minutes) minutes: if you like, it becomes your default. You can always pick another.")
+            }
+            return tr("Fai già le sessioni più lunghe, e il telefono resta dov'è. Continua così.",
+                      "You already do the longest sessions, and the phone stays where it is. Keep going.")
+        case .light:
+            return tr("Da ora KoboDo fa le domande finali solo una sessione su tre. Se il telefono torna, ricomincia a chiederle ogni volta.",
+                      "From now on KoboDo asks its questions only every third session. If the phone comes back, it asks every time again.")
+        case .free:
+            return tr("Era questo lo scopo. Puoi tenermi per le giornate più difficili, in silenzio, oppure lasciarmi andare. Le tue statistiche restano sul Mac in ogni caso.",
+                      "That was the point. You can keep me around quietly for harder days, or let me go. Your statistics stay on your Mac either way.")
+        case .back:
+            return tr("Un paio di volte nelle ultime sessioni. È normale: per un po' KoboDo ti chiede di nuovo dopo ogni sessione.",
+                      "A couple of times in your last sessions. That's normal: for a while KoboDo asks after every session again.")
+        }
+    }
+
+    private var primary: String {
+        switch milestone {
+        case .steady: return store.longerMode.map { tr("Usa \($0.title) come predefinita", "Make \($0.title) my default") } ?? "OK"
+        case .light: return tr("Chiedi meno spesso", "Ask less often")
+        case .free: return tr("Tienimi, in silenzio", "Keep me, quietly")
+        case .back: return "OK"
+        }
+    }
+
+    private var secondary: String? {
+        switch milestone {
+        case .steady: return store.longerMode == nil ? nil : tr("Non ora", "Not now")
+        case .light: return tr("Continua a chiedere", "Keep asking")
+        case .free: return tr("Lasciami andare", "Let me go")
+        case .back: return nil
+        }
+    }
+
+    private func big(_ title: String, _ t: Theme, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(t.ink)
+                .frame(maxWidth: .infinity, minHeight: 52).contentShape(Capsule())
+        }
+        .buttonStyle(PressStyle())
+        .glass(Capsule(), theme: t)
+    }
+}
+
+/// Il congedo: cosa succede se la lasci andare. Niente trucchi per trattenerti.
+struct FarewellView: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
+
+    var body: some View {
+        let t = themes.current
+        VStack(alignment: .leading, spacing: 16) {
+            Text(tr("Lasciami andare", "Let me go")).font(.system(size: 13)).foregroundStyle(t.quiet)
+            Spacer(minLength: 0)
+            Text(tr("Grazie. Ce l'hai fatta tu.", "Thank you. You did this."))
+                .font(t.displayFont(32)).foregroundStyle(t.ink)
+            Text(tr("KoboDo smette di avviarsi con il Mac, si chiude e ti mostra l'app nel Finder: trascinala nel Cestino.",
+                    "KoboDo stops starting with your Mac, quits, and shows you the app in Finder: drag it to the Trash."))
+                .font(.system(size: 14)).foregroundStyle(t.quiet)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(tr("Le tue sessioni restano nella cartella dei dati. Se vuoi cancellare anche quelle, fallo prima da Impostazioni → Dati.",
+                    "Your sessions stay in the data folder. To delete them too, do it first in Settings → Data."))
+                .font(.system(size: 13)).foregroundStyle(t.quiet)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            VStack(spacing: 10) {
+                Button { store.letGo() } label: {
+                    Text(tr("Chiudi e mostra nel Finder", "Quit and show in Finder"))
+                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(t.ink)
+                        .frame(maxWidth: .infinity, minHeight: 52).contentShape(Capsule())
+                }
+                .buttonStyle(PressStyle())
+                .glass(Capsule(), theme: t)
+                Button(tr("Non ancora", "Not yet")) { store.farewell = false }
+                    .buttonStyle(PressStyle())
+                    .font(.system(size: 14)).foregroundStyle(t.quiet)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+            }
+        }
     }
 }

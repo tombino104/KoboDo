@@ -98,9 +98,15 @@ struct StatsView: View {
                 Scroller {
                     VStack(alignment: .leading, spacing: 0) {
                         weekSection(s, t)
+                        journey(t)
+                        if let q = s.quality {
+                            SectionLabel(text: tr("Qualità del focus", "Focus quality"), theme: t)
+                            row(tr("Media dichiarata", "Your average rating"), Fmt.percent(q), t)
+                            row(tr("Sessioni valutate", "Sessions rated"), "\(s.rated)", t)
+                        }
                         SectionLabel(text: tr("Telefono", "Phone"), theme: t)
                         row(tr("Sessioni senza telefono", "Sessions without phone"),
-                            tr("\(s.clean) su \(s.completed)", "\(s.clean) of \(s.completed)"), t)
+                            tr("\(s.clean) su \(s.answered)", "\(s.clean) of \(s.answered)"), t)
                         if let r = s.cleanRate { row(tr("Quota senza telefono", "Phone-free rate"), Fmt.percent(r), t) }
                         row(tr("Chiuse in anticipo", "Ended early"), "\(s.endedEarly)", t)
                         if let b = s.breaks {
@@ -119,7 +125,8 @@ struct StatsView: View {
                         SectionLabel(text: tr("Per modalità", "By mode"), theme: t)
                         ForEach(s.perMode) { r in
                             row("\(r.mode.title) · \(r.mode.minutes) min",
-                                tr("\(r.clean) su \(r.count) senza telefono", "\(r.clean) of \(r.count) phone-free"), t)
+                                tr("\(r.clean) su \(r.count) senza telefono", "\(r.clean) of \(r.count) phone-free")
+                                + (r.quality.map { " · " + Fmt.percent($0) } ?? ""), t)
                         }
                         if let med = s.medianStartDelay {
                             SectionLabel(text: tr("Inizio", "Getting started"), theme: t)
@@ -149,6 +156,12 @@ struct StatsView: View {
     private func weekSection(_ s: Stats, _ t: Theme) -> some View {
         let now = s.thisWeek, prev = s.previousWeek
         SectionLabel(text: tr("Ultimi 7 giorni", "Last 7 days"), theme: t)
+        if let line = s.weekSentence {
+            Text(line)
+                .font(t.displayFont(19)).foregroundStyle(t.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 10)
+        }
         compare(tr("Focus", "Focus"), Fmt.minutes(now.focus),
                 s.hasComparison ? Fmt.deltaMinutes(now.focus - prev.focus) : nil, t)
         compare(tr("Sessioni", "Sessions"), "\(now.sessions)",
@@ -157,11 +170,44 @@ struct StatsView: View {
             let d = prev.cleanRate.map { Fmt.delta(Int(((r - $0) * 100).rounded()), unit: " pt") }
             compare(tr("Senza telefono", "Phone-free"), Fmt.percent(r), d, t)
         }
+        if let q = now.quality {
+            let d = prev.quality.map { Fmt.delta(Int(((q - $0) * 100).rounded()), unit: " pt") }
+            compare(tr("Qualità del focus", "Focus quality"), Fmt.percent(q), d, t)
+        }
         week(s, t)
         if s.hasComparison {
             Text(tr("Il confronto è con i 7 giorni prima.", "Compared with the 7 days before."))
                 .font(.system(size: 11)).foregroundStyle(t.quiet).padding(.top, 6)
         }
+    }
+
+    /// Il percorso: quattro tappe, dove sei e cosa manca. Senza fretta e senza premi.
+    @ViewBuilder
+    private func journey(_ t: Theme) -> some View {
+        let p = store.path
+        let st = p.stage
+        SectionLabel(text: tr("Percorso", "Your path"), theme: t)
+        HStack(spacing: 6) {
+            ForEach(Stage.allCases, id: \.self) { x in
+                VStack(alignment: .leading, spacing: 5) {
+                    Capsule().fill(x <= st ? t.accent : t.hairline).frame(height: 5)
+                    Text(x.title).font(.system(size: 10, weight: x == st ? .semibold : .regular))
+                        .foregroundStyle(x == st ? t.ink : t.quiet)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+        }
+        .padding(.vertical, 6)
+        if let n = p.next {
+            Text(n).font(.system(size: 12)).foregroundStyle(t.quiet)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 8)
+        }
+        if store.askEvery > 1 {
+            Text(tr("Le domande arrivano una sessione su tre.", "Questions come every third session."))
+                .font(.system(size: 12)).foregroundStyle(t.quiet).padding(.bottom, 8)
+        }
+        Hairline(theme: t)
     }
 
     private func row(_ title: String, _ value: String, _ t: Theme) -> some View {
@@ -284,8 +330,24 @@ struct SettingsView: View {
                      "When a session or break ends, without taking the keyboard."), $store.openAtEnd, t)
         toggleRow(tr("Tempo nella barra dei menu", "Time in the menu bar"),
                   tr("Solo i minuti, i secondi restano a :00.", "Minutes only, seconds stay at :00."), $store.showTimeInBar, t)
-        toggleRow(tr("Suono a fine sessione", "Sound when a session ends"),
-                  tr("Un tono morbido.", "A soft tone."), $store.soundEnabled, t)
+        toggleRow(tr("Suono alla fine", "Sound at the end"),
+                  tr("Un tono morbido, a fine sessione e a fine pausa.", "A soft tone, when a session or a break ends."), $store.soundEnabled, t)
+        if store.askEvery > 1 {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(tr("Domande meno spesso", "Fewer questions")).font(.system(size: 14, weight: .semibold)).foregroundStyle(t.ink)
+                    Text(tr("Una sessione su tre, perché ormai il telefono resta via.",
+                            "Every third session, since your phone stays away now."))
+                        .font(.system(size: 12)).foregroundStyle(t.quiet).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Button(tr("Chiedi sempre", "Ask every time")) { store.askAlways() }
+                    .buttonStyle(PressStyle())
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(t.accent).fixedSize()
+            }
+            .padding(.vertical, 11)
+            Hairline(theme: t)
+        }
         toggleRow(tr("Vibrazione del trackpad", "Trackpad feedback"),
                   tr("Un tocco quando il sasso entra nella conca.", "A tap when the stone reaches the basin."), $store.haptics, t)
         toggleRow(tr("Conta i cambi di app", "Count app switches"),

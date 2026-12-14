@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+
+- Your path. KoboDo now steps aside as you need it less, going through four stages: Learning, Steady, Light touch, Free. It suggests a longer session first, then asks only every third session, and at the end tells you that you don't need it any more. If the phone comes back, it asks every time again. Statistics show where you are and what the next stage takes.
+- "Let me go": turns off start at login, quits, and shows the app in Finder.
+- Focus stars. After the phone question, rate your focus from 1 to 5. Statistics show it as a percentage, also compared with the week before, and per mode. The CSV export has a new `focus_quality` column.
+- One sentence about your week at the top of Statistics.
+- The first launch explains why KoboDo blocks nothing.
+- English is now the default language. Italian is in Settings.
+- The tab bar shows only the selected label, so no language gets cramped.
+- The sound is on by default, and also plays when a break ends.
+- Uninstall instructions in the README, and what happens to your data.
+
 ## 0.5.1
 
 - Break lengths are adjustable in Settings → Session, from 1 to 60 minutes for each mode, with a button to go back to the defaults. Settings also say where the defaults come from.

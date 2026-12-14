@@ -30,19 +30,37 @@ These are starting points, not rules: Pomodoro (25+5), DeskTime's data (52+17) a
 
 <p align="center"><img src="docs/images/indicators.jpg" alt="The three time-left indicators: ring, fill and bar" width="100%"></p>
 
-**3 · End, and a break.** When time is up, the panel opens by itself, without taking your keyboard. One factual question: *did you touch your phone?* Then KoboDo suggests a break of the length you set for that session. Start it or skip it. When the break is over, the panel opens again so you know.
+**3 · End, and a break.** When time is up, the panel opens by itself, without taking your keyboard. One factual question: *did you touch your phone?* Then one to five stars for how good your focus really was. Not how you wish it went. Then KoboDo suggests a break of the length you set for that session. Start it or skip it. When the break is over, the panel opens again so you know.
 
-<p align="center"><img src="docs/images/ending.jpg" alt="End of a session: the question, the break offer, the break timer" width="100%"></p>
+<p align="center"><img src="docs/images/ending.jpg" alt="End of a session: the phone question, the focus stars, the break offer" width="100%"></p>
 
 If you'd rather nothing opened by itself, turn off **Open the panel at the end** in Settings. The menu bar icon still tells you where you are:
 
 <p align="center"><img src="docs/images/menubar.png" alt="Menu bar icon states: ready, in a session, done, on a break" width="80%"></p>
 
+## It works to become useless
+
+KoboDo watches only your honest answers, and steps aside as you need it less.
+
+| Stage | When | What changes |
+|---|---|---|
+| Learning | From the start | KoboDo asks after every session. |
+| Steady | 8 of your last 10 sessions phone-free | It suggests a longer default session. |
+| Light touch | 18 of your last 20 | If you agree, it asks only every third session. |
+| Free | 27 of your last 30, over three weeks or more, with good focus | It tells you that you don't need it any more. Keep it quietly, or let it go. |
+
+If the phone comes back, KoboDo goes back to asking every time. There is nothing to lose and nothing to defend. Letting it go turns off start at login, quits, and shows the app in Finder so you can drag it to the Trash.
+
+<p align="center"><img src="docs/images/path.jpg" alt="Why KoboDo blocks nothing, the light touch stage, and the moment it lets you go" width="100%"></p>
+
 ## Statistics, without streaks
 
 Only outside sessions, and only things that were actually measured. There are no streaks to defend.
 
-- The last 7 days compared with the 7 before: focus, sessions, phone-free rate.
+- One sentence about your week, with the most notable change, before any number.
+- The last 7 days compared with the 7 before: focus, sessions, phone-free rate, focus quality.
+- Focus quality: the average of your stars, as a percentage.
+- Where you are on your path, and what the next stage takes.
 - Phone-free sessions, and how many breaks you actually took.
 - Focus per day, per month and in total; your average and longest session.
 - Results per length, and your best time of day.
@@ -65,7 +83,7 @@ Paper, Sage and Night, or **System**, which follows light and dark mode. Every c
 - **A global keyboard shortcut** to open the panel, off by default. It is ⌥⌘K and you can change it.
 - **Trackpad feedback** when the stone reaches the basin.
 - **Export** to CSV, and **back up and restore** as JSON. Nothing leaves your Mac.
-- **English and Italian.** It follows your system, or you can choose.
+- **English by default**, with Italian one click away in Settings. Or let it follow your system.
 - **Starts at login**, if you want it to.
 
 ## Install
@@ -83,6 +101,16 @@ Paper, Sage and Night, or **System**, which follows light and dark mode. Every c
    ```
 
 Requires macOS 14 or later.
+
+## Uninstall, and your data
+
+Drag KoboDo from Applications to the Trash. Your sessions and settings stay on your Mac, so if you install it again, everything is where you left it.
+
+To remove everything:
+1. In KoboDo, **Settings → Data → Erase all statistics**. Or delete the folder `~/Library/Application Support/KoboDo/`.
+2. Optionally, delete `~/Library/Preferences/org.kobodo.app.plist` to reset the settings.
+
+Some uninstaller apps (such as AppCleaner) delete these files for you. Then nothing is kept.
 
 ## Update
 

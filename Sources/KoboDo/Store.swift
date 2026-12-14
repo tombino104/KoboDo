@@ -46,7 +46,7 @@ final class Store: ObservableObject {
     @Published var showTimeInBar = pref("showTimeInBar", false) {
         didSet { Prefs.d.set(showTimeInBar, forKey: "showTimeInBar") }
     }
-    @Published var soundEnabled = pref("soundEnabled", false) {
+    @Published var soundEnabled = pref("soundEnabled", true) {
         didSet { Prefs.d.set(soundEnabled, forKey: "soundEnabled") }
     }
     /// Dopo ogni sessione propone una pausa della durata giusta.
@@ -202,15 +202,98 @@ final class Store: ObservableObject {
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
+    /// Primo avvio: 0 = perché, 1 = avvio con il Mac.
+    @Published var welcomeStep = 0
+
     func finishWelcome(launchAtLogin on: Bool) {
         setLaunchAtLogin(on)
         Prefs.d.set(true, forKey: "onboarded")
         screen = .home
     }
 
+    // MARK: - Percorso
+
+    /// Ogni quante sessioni si fanno le domande finali (1 = sempre, 3 = "fai meno domande").
+    @Published private(set) var askEvery = max(1, Prefs.d.integer(forKey: "askEvery")) {
+        didSet { Prefs.d.set(askEvery, forKey: "askEvery") }
+    }
+    /// Tappa più alta già mostrata.
+    @Published private(set) var pathSeen = Prefs.d.integer(forKey: "pathSeen") {
+        didSet { Prefs.d.set(pathSeen, forKey: "pathSeen") }
+    }
+    @Published private(set) var pathBack = Prefs.d.bool(forKey: "pathBack") {
+        didSet { Prefs.d.set(pathBack, forKey: "pathBack") }
+    }
+    /// La schermata di congedo, dopo "lasciami andare".
+    @Published var farewell = false
+
+    var path: Journey { Journey(records: records) }
+
+    /// Il momento del percorso da mostrare ora, se c'è.
+    var milestone: Milestone? {
+        if let d = demoMilestone { return d }
+        if pathBack { return .back }
+        let st = path.stage
+        guard st.rawValue > pathSeen else { return nil }
+        switch st {
+        case .learning: return nil
+        case .steady: return .steady
+        case .light: return .light
+        case .free: return .free
+        }
+    }
+
+    /// La modalità un gradino più lunga, se c'è.
+    var longerMode: Mode? {
+        switch mode {
+        case .breve: return .medio
+        case .medio: return .lungo
+        case .lungo: return nil
+        }
+    }
+
+    func acceptMilestone() {
+        guard let m = milestone else { return }
+        switch m {
+        case .steady:
+            if let l = longerMode { mode = l }
+        case .light, .free:
+            askEvery = 3
+        case .back:
+            break
+        }
+        closeMilestone()
+    }
+
+    func askAlways() { askEvery = 1 }
+
+    func closeMilestone() {
+        if pathBack { pathBack = false } else { pathSeen = path.stage.rawValue }
+    }
+
+    /// "Lasciami andare": niente più avvio con il Mac, poi si mostra l'app nel Finder per cestinarla.
+    func letGo() {
+        setLaunchAtLogin(false)
+        PanelController.shared?.close()
+        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+        NSApp.terminate(nil)
+    }
+
+    /// Dopo ogni risposta: se il telefono è tornato, si torna a chiedere sempre.
+    private func checkPath() {
+        if askEvery > 1 && path.slipping {
+            askEvery = 1
+            pathSeen = path.stage.rawValue
+            pathBack = true
+        }
+    }
+
     func eraseAll() {
         records = []
         save()
+        askEvery = 1
+        pathSeen = 0
+        pathBack = false
         confirmErase = false
     }
 
@@ -239,6 +322,7 @@ final class Store: ObservableObject {
     /// Solo per le istantanee: dati e fasi finti, senza timer né file.
     func demo(records: [SessionRecord]) { self.records = records }
     func demo(phase: Phase) { self.phase = phase }
+    var demoMilestone: Milestone?
 
     /// Chiusura anticipata: gesto deliberato, nessuna punizione.
     func endEarly() {
@@ -253,13 +337,32 @@ final class Store: ObservableObject {
         if focusEnabled { Shortcuts.run(focusEnd) }
     }
 
+    /// Prima domanda: il telefono. La risposta resta in sospeso fino alle stelle.
+    @Published private(set) var pendingTouched: Bool?
+
     func answer(touchedPhone: Bool) {
-        guard case let .awaitingAnswer(start, mode) = phase else { return }
+        guard case .awaitingAnswer = phase else { return }
+        pendingTouched = touchedPhone
+    }
+
+    /// Seconda domanda: quanto è stato buono il focus, da 1 a 5.
+    func rate(_ quality: Int) {
+        guard case let .awaitingAnswer(start, mode) = phase, let touched = pendingTouched else { return }
+        finish(start: start, mode: mode, touched: touched, quality: min(5, max(1, quality)))
+    }
+
+    /// Torna alla prima domanda, per correggere.
+    func unanswer() { pendingTouched = nil }
+
+    private func finish(start: Date, mode: Mode, touched: Bool?, quality: Int?) {
         let r = SessionRecord(start: start, mode: mode, focusedMinutes: mode.minutes, completed: true,
-                              touchedPhone: touchedPhone, startDelay: pendingDelay, appSwitches: pendingSwitches)
+                              touchedPhone: touched, startDelay: pendingDelay, appSwitches: pendingSwitches,
+                              quality: quality)
         append(r)
         pendingSwitches = nil
+        pendingTouched = nil
         clearActive()
+        if touched != nil { checkPath() }
         if breaksEnabled {
             phase = .breakOffer(mode: mode, record: r.id)
         } else {
@@ -327,10 +430,22 @@ final class Store: ObservableObject {
                 stopTimers()
                 progress = 1
                 pendingSwitches = finishSwitchCounting()
-                phase = .awaitingAnswer(start: start, mode: mode)
-                saveActive()
                 if soundEnabled { NSSound(named: "Tink")?.play() }
                 if focusEnabled { Shortcuts.run(focusEnd) }
+                // "Fai meno domande": solo una sessione su tre chiede, le altre si registrano senza risposta.
+                var ask = true
+                if askEvery > 1 {
+                    let n = Prefs.d.integer(forKey: "askCounter") + 1
+                    Prefs.d.set(n, forKey: "askCounter")
+                    ask = n % askEvery == 0
+                }
+                if ask {
+                    phase = .awaitingAnswer(start: start, mode: mode)
+                    saveActive()
+                } else {
+                    phase = .awaitingAnswer(start: start, mode: mode)
+                    finish(start: start, mode: mode, touched: nil, quality: nil)
+                }
                 if openAtEnd { PanelController.shared?.present() }
             } else {
                 progress = now.timeIntervalSince(start) / end.timeIntervalSince(start)
@@ -488,14 +603,15 @@ final class Store: ObservableObject {
 
     /// CSV con una riga per sessione: si apre in Numbers o Excel.
     func exportCSV() {
-        var lines = ["start,mode,planned_minutes,focused_minutes,completed,touched_phone,start_delay_seconds,app_switches,took_break"]
+        var lines = ["start,mode,planned_minutes,focused_minutes,completed,touched_phone,start_delay_seconds,app_switches,took_break,focus_quality"]
         let iso = ISO8601DateFormatter()
         for r in records.sorted(by: { $0.start < $1.start }) {
             let touched = r.touchedPhone.map { $0 ? "yes" : "no" } ?? ""
             let delay = r.startDelay.map { String(Int($0.rounded())) } ?? ""
             let sw = r.appSwitches.map(String.init) ?? ""
             let br = r.tookBreak.map { $0 ? "yes" : "no" } ?? ""
-            lines.append("\(iso.string(from: r.start)),\(r.mode.rawValue),\(r.mode.minutes),\(r.focusedMinutes),\(r.completed ? "yes" : "no"),\(touched),\(delay),\(sw),\(br)")
+            let q = r.quality.map(String.init) ?? ""
+            lines.append("\(iso.string(from: r.start)),\(r.mode.rawValue),\(r.mode.minutes),\(r.focusedMinutes),\(r.completed ? "yes" : "no"),\(touched),\(delay),\(sw),\(br),\(q)")
         }
         let data = Data((lines.joined(separator: "\n") + "\n").utf8)
         savePanel(name: "KoboDo-\(Self.day()).csv", type: .commaSeparatedText, data: data,

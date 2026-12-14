@@ -12,10 +12,23 @@ struct Stats {
     var total: Int { records.count }
     var completed: Int { records.filter(\.completed).count }
     var endedEarly: Int { total - completed }
+    /// Sessioni concluse con una risposta (con "fai meno domande" alcune restano senza).
+    var answered: Int { records.filter { $0.completed && $0.touchedPhone != nil }.count }
     var clean: Int { records.filter { $0.completed && $0.touchedPhone == false }.count }
     var touched: Int { records.filter { $0.completed && $0.touchedPhone == true }.count }
-    /// Quota di sessioni concluse in cui il telefono non è stato toccato.
-    var cleanRate: Double? { completed > 0 ? Double(clean) / Double(completed) : nil }
+    /// Quota di sessioni con risposta in cui il telefono non è stato toccato.
+    var cleanRate: Double? { answered > 0 ? Double(clean) / Double(answered) : nil }
+
+    // MARK: Qualità del focus (stelle)
+
+    /// Media delle stelle, come percentuale: 5 stelle = 100%.
+    var quality: Double? { Stats.quality(records) }
+    var rated: Int { records.compactMap(\.quality).count }
+
+    static func quality(_ r: [SessionRecord]) -> Double? {
+        let q = r.compactMap(\.quality)
+        return q.isEmpty ? nil : Double(q.reduce(0, +)) / Double(q.count * 5)
+    }
 
     // MARK: Focus
 
@@ -52,18 +65,22 @@ struct Stats {
     struct Window {
         var focus: Int
         var sessions: Int
-        var completed: Int
+        var answered: Int
         var clean: Int
-        var cleanRate: Double? { completed > 0 ? Double(clean) / Double(completed) : nil }
+        var quality: Double?
+        var medianDelay: Double?
+        var cleanRate: Double? { answered > 0 ? Double(clean) / Double(answered) : nil }
     }
 
     private func window(daysAgo from: Int, to: Int) -> Window {
         let a = cal.date(byAdding: .day, value: -from, to: now) ?? .distantPast
         let b = cal.date(byAdding: .day, value: -to, to: now) ?? now
         let r = records.filter { $0.start >= a && $0.start < b }
-        let done = r.filter(\.completed)
+        let done = r.filter { $0.completed && $0.touchedPhone != nil }
+        let d = r.compactMap(\.startDelay).sorted()
         return Window(focus: r.reduce(0) { $0 + $1.focusedMinutes }, sessions: r.count,
-                      completed: done.count, clean: done.filter { $0.touchedPhone == false }.count)
+                      answered: done.count, clean: done.filter { $0.touchedPhone == false }.count,
+                      quality: Stats.quality(r), medianDelay: d.isEmpty ? nil : d[d.count / 2])
     }
 
     var thisWeek: Window { window(daysAgo: 7, to: -1) }
@@ -71,19 +88,62 @@ struct Stats {
     /// C'è qualcosa con cui confrontare.
     var hasComparison: Bool { previousWeek.sessions > 0 }
 
+    /// Una frase sulla settimana, al posto di altri numeri. Dice la cosa più notevole, con gentilezza.
+    var weekSentence: String? {
+        let w = thisWeek, p = previousWeek
+        guard w.sessions > 0 else {
+            return p.sessions > 0 ? tr("Una settimana senza sessioni. Succede: il sasso è lì quando vuoi.",
+                                      "A week without sessions. It happens: the stone is there when you want it.") : nil
+        }
+        guard hasComparison else {
+            return tr("La prima settimana: \(w.sessions) sessioni e \(Fmt.minutes(w.focus)) di focus.",
+                      "Your first week: \(w.sessions) sessions and \(Fmt.minutes(w.focus)) of focus.")
+        }
+        var good: [String] = []
+        if let a = w.cleanRate, let b = p.cleanRate, a - b >= 0.1 {
+            good.append(tr("Hai lasciato stare il telefono più spesso", "You left your phone alone more often"))
+        }
+        if let a = w.quality, let b = p.quality, a - b >= 0.1 {
+            good.append(tr("il focus ti è sembrato migliore", "your focus felt better"))
+        }
+        if let a = w.medianDelay, let b = p.medianDelay, a < b * 0.8, b - a >= 15 {
+            good.append(tr("hai iniziato più in fretta", "you started faster"))
+        }
+        if p.focus > 0, Double(w.focus) >= Double(p.focus) * 1.15 {
+            good.append(tr("hai fatto \(Fmt.minutes(w.focus - p.focus)) di focus in più",
+                           "you focused \(Fmt.minutes(w.focus - p.focus)) more"))
+        }
+        if !good.isEmpty {
+            let list = good.prefix(2).joined(separator: tr(" e ", " and "))
+            return list.prefix(1).uppercased() + list.dropFirst() + tr(" rispetto alla settimana prima.", " than the week before.")
+        }
+        if let a = w.cleanRate, let b = p.cleanRate, b - a >= 0.1 {
+            return tr("Il telefono è tornato un po' più della settimana prima. Vale la pena notarlo, niente di più.",
+                      "The phone came back a little more than the week before. Worth noticing, nothing more.")
+        }
+        if Double(w.focus) <= Double(p.focus) * 0.7 {
+            return tr("Una settimana più leggera della precedente. Va bene anche così.",
+                      "A lighter week than the one before. That's fine too.")
+        }
+        return tr("Una settimana simile alla precedente. La costanza conta.",
+                  "A week much like the one before. Steady counts.")
+    }
+
     // MARK: Per modalità
 
     struct ModeRow: Identifiable {
         var mode: Mode
         var count: Int
         var clean: Int
+        var quality: Double?
         var id: String { mode.rawValue }
     }
 
     var perMode: [ModeRow] {
         Mode.allCases.map { m in
             let r = records.filter { $0.mode == m && $0.completed }
-            return ModeRow(mode: m, count: r.count, clean: r.filter { $0.touchedPhone == false }.count)
+            return ModeRow(mode: m, count: r.filter { $0.touchedPhone != nil }.count,
+                           clean: r.filter { $0.touchedPhone == false }.count, quality: Stats.quality(r))
         }
     }
 

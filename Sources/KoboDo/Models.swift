@@ -48,6 +48,8 @@ struct SessionRecord: Codable, Identifiable {
     var appSwitches: Int?
     /// Pausa dopo la sessione: true fatta, false saltata, nil non proposta.
     var tookBreak: Bool?
+    /// Qualità del focus, da 1 a 5 stelle, dichiarata onestamente. nil se non chiesta.
+    var quality: Int?
 }
 
 enum Phase: Equatable {
