@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- Breaks. After each session KoboDo suggests a break that fits it: 5 minutes after Short, 17 after Medium, 20 after Long. Start it or skip it. The break has its own timer and menu bar icon, and survives restarts like a session. You can turn breaks off in Settings.
+- The panel opens by itself when a session or a break ends, without taking your keyboard. You can turn this off with "Open the panel at the end".
+- Statistics show how many breaks you took. The CSV export has a new `took_break` column.
+- The weekly focus comparison is written in hours and minutes.
+- A curated README with images, in English and Italian. `--snapshot` now uses sample data and never touches your own.
+
 ## 0.4.0
 
 - New panel built on AppKit instead of the system menu bar window. Corners are clean now, and there is no more transparency hack.

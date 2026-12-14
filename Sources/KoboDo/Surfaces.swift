@@ -83,3 +83,11 @@ final class HoldNSView: NSView {
     private func stop() { timer?.invalidate(); timer = nil }
     deinit { timer?.invalidate() }
 }
+
+
+extension View {
+    /// Le superfici AppKit non si disegnano nelle istantanee: lì si sostituiscono con uno spazio vuoto.
+    @ViewBuilder func liveOnly() -> some View {
+        if Snapshot.active { Color.clear } else { self }
+    }
+}

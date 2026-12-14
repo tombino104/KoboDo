@@ -9,6 +9,8 @@ struct RootView: View {
         switch store.phase {
         case .running: return "running"
         case .awaitingAnswer: return "question"
+        case .breakOffer: return "break-offer"
+        case .resting: return "resting"
         case .idle: return "idle-\(store.screen)"
         }
     }
@@ -27,6 +29,8 @@ struct RootView: View {
                     switch store.phase {
                     case .running: RunningView()
                     case .awaitingAnswer: QuestionView()
+                    case .breakOffer: BreakOfferView()
+                    case .resting: RestingView()
                     case .idle:
                         switch store.screen {
                         case .welcome: WelcomeView()
@@ -196,9 +200,13 @@ struct IdleView: View {
                     VStack(spacing: 1) {
                         Text(m.title).font(.system(size: 14, weight: .semibold))
                         Text("\(m.minutes) min").font(.system(size: 12)).foregroundStyle(t.quiet)
+                        if store.breaksEnabled {
+                            Text(tr("pausa \(m.breakMinutes)", "break \(m.breakMinutes)"))
+                                .font(.system(size: 10, weight: .medium)).foregroundStyle(t.quiet.opacity(0.8))
+                        }
                     }
                     .foregroundStyle(t.ink)
-                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .frame(maxWidth: .infinity, minHeight: store.breaksEnabled ? 62 : 52)
                     .background {
                         if on {
                             Capsule().fill(Color(hex: t.glass.selected))
@@ -268,6 +276,7 @@ struct IdleView: View {
                         }
                     }
                 )
+                .liveOnly()
                 .frame(width: 64, height: 64)
             }
             .frame(width: 64, height: 64)
@@ -340,6 +349,7 @@ struct RunningView: View {
                                 store.haptic(.generic)
                                 store.endEarly()
                             })
+                    .liveOnly()
                     .frame(width: 48, height: 48)
             }
             .scaleEffect(hold > 0 ? 1.06 : 1)
@@ -535,5 +545,108 @@ struct QuestionView: View {
         }
         .buttonStyle(PressStyle())
         .glass(Capsule(), theme: t)
+    }
+}
+
+// MARK: - 4 · Pausa: proposta dopo la domanda, mai imposta
+
+struct BreakOfferView: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
+
+    var body: some View {
+        let t = themes.current
+        let minutes: Int = { if case let .breakOffer(m, _) = store.phase { return m.breakMinutes }; return 5 }()
+        VStack(alignment: .leading, spacing: 20) {
+            Text(tr("Sessione salvata", "Session saved"))
+                .font(.system(size: 13)).foregroundStyle(t.quiet)
+            Spacer(minLength: 0)
+            Text(tr("Una pausa di \(minutes) minuti?", "A \(minutes)-minute break?"))
+                .font(t.displayFont(34)).foregroundStyle(t.ink)
+            Text(tr("Alzati, guarda lontano, bevi un po' d'acqua. Il telefono può restare dov'è.",
+                    "Stand up, look into the distance, drink some water. Your phone can stay where it is."))
+                .font(.system(size: 14)).foregroundStyle(t.quiet)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 12) {
+                big(tr("Inizia la pausa", "Start the break"), t) { store.startBreak() }
+                Button(tr("Salta", "Skip")) { store.skipBreak() }
+                    .buttonStyle(PressStyle())
+                    .font(.system(size: 14)).foregroundStyle(t.quiet)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .padding(.top, 8)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func big(_ title: String, _ t: Theme, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(t.ink)
+                .frame(maxWidth: .infinity, minHeight: 52).contentShape(Capsule())
+        }
+        .buttonStyle(PressStyle())
+        .glass(Capsule(), theme: t)
+    }
+}
+
+struct RestingView: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var themes: ThemeStore
+
+    var body: some View {
+        let t = themes.current
+        VStack(alignment: .leading, spacing: 12) {
+            if case let .resting(start, end, _) = store.phase {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tr("Pausa.", "Break.")).font(t.displayFont(30)).foregroundStyle(t.ink)
+                    Text(tr("Finisce alle \(Fmt.time(end)). Lontano dallo schermo, se puoi.",
+                            "Ends at \(Fmt.time(end)). Away from the screen, if you can."))
+                        .font(.system(size: 13)).foregroundStyle(t.quiet)
+                }
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    let total = end.timeIntervalSince(start)
+                    let left = max(0, end.timeIntervalSince(ctx.date))
+                    let p = total > 0 ? min(1, 1 - left / total) : 1
+                    BreakRing(progress: p, left: left, theme: t)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            Button { store.endBreak() } label: {
+                Text(tr("Ho finito la pausa", "I'm done with the break"))
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(t.ink)
+                    .frame(maxWidth: .infinity, minHeight: 46).contentShape(Capsule())
+            }
+            .buttonStyle(PressStyle())
+            .glass(Capsule(), theme: t)
+        }
+    }
+}
+
+/// Anello della pausa, nei colori del tema (non quelli scuri della sessione).
+struct BreakRing: View {
+    let progress: Double
+    let left: TimeInterval
+    let theme: Theme
+
+    var body: some View {
+        ZStack {
+            Circle().fill(.clear).frame(width: 150, height: 150)
+                .glass(Circle(), theme: theme, interactive: false)
+            Circle().stroke(theme.ink.opacity(0.08), lineWidth: 12).frame(width: 196, height: 196)
+            Circle().trim(from: 0, to: progress)
+                .stroke(theme.accent, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: 196, height: 196)
+            VStack(spacing: 2) {
+                Text(Fmt.clock(left)).font(theme.displayFont(44)).monospacedDigit().foregroundStyle(theme.ink)
+                    .contentTransition(.numericText(countsDown: true))
+                    .animation(.smooth(duration: 0.4), value: Int(left))
+                Text(tr("di pausa", "of break")).font(.system(size: 12, weight: .medium)).foregroundStyle(theme.quiet)
+            }
+        }
+        .animation(.linear(duration: 1), value: progress)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("Pausa: mancano \(Fmt.clock(left))", "Break: \(Fmt.clock(left)) left"))
     }
 }

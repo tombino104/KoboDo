@@ -87,6 +87,14 @@ struct Stats {
         }
     }
 
+    // MARK: Pause
+
+    /// Pause fatte su quelle proposte. nil se non ne è mai stata proposta una.
+    var breaks: (taken: Int, offered: Int)? {
+        let o = records.compactMap(\.tookBreak)
+        return o.isEmpty ? nil : (o.filter { $0 }.count, o.count)
+    }
+
     // MARK: Fascia oraria
 
     /// Fascia con più minuti di focus (mattina 5–12, pomeriggio 12–18, sera 18–24, notte 0–5).
@@ -147,6 +155,9 @@ enum Fmt {
     /// Variazione con segno: "+12 min", "−5%".
     static func delta(_ d: Int, unit: String) -> String {
         d == 0 ? "=" : (d > 0 ? "+" : "−") + "\(abs(d))\(unit)"
+    }
+    static func deltaMinutes(_ d: Int) -> String {
+        d == 0 ? "=" : (d > 0 ? "+" : "−") + minutes(abs(d))
     }
     /// Conto alla rovescia "mm:ss" (o "h:mm:ss").
     static func clock(_ seconds: TimeInterval) -> String {

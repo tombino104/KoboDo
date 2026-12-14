@@ -14,6 +14,15 @@ enum Mode: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// Pausa consigliata dopo la sessione, in minuti.
+    var breakMinutes: Int {
+        switch self {
+        case .breve: return 5
+        case .medio: return 17
+        case .lungo: return 20
+        }
+    }
+
     var title: String {
         switch self {
         case .breve: return tr("Breve", "Short")
@@ -36,12 +45,17 @@ struct SessionRecord: Codable, Identifiable {
     var startDelay: Double?
     /// Cambi di app durante la sessione. nil se il rilevamento era spento.
     var appSwitches: Int?
+    /// Pausa dopo la sessione: true fatta, false saltata, nil non proposta.
+    var tookBreak: Bool?
 }
 
 enum Phase: Equatable {
     case idle
     case running(start: Date, end: Date, mode: Mode)
     case awaitingAnswer(start: Date, mode: Mode)
+    /// La sessione è registrata: si propone la pausa.
+    case breakOffer(mode: Mode, record: UUID)
+    case resting(start: Date, end: Date, record: UUID)
 }
 
 /// La sessione in corso, salvata su disco: sopravvive a chiusure, crash e riavvii.
@@ -52,6 +66,8 @@ struct ActiveSession: Codable {
     var awaitingAnswer: Bool
     var startDelay: Double?
     var appSwitches: Int?
+    /// Se presente, è una pausa in corso (start/end sono quelli della pausa).
+    var restingRecord: UUID?
 }
 
 enum Screen: Hashable {

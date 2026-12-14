@@ -103,6 +103,9 @@ struct StatsView: View {
                             tr("\(s.clean) su \(s.completed)", "\(s.clean) of \(s.completed)"), t)
                         if let r = s.cleanRate { row(tr("Quota senza telefono", "Phone-free rate"), Fmt.percent(r), t) }
                         row(tr("Chiuse in anticipo", "Ended early"), "\(s.endedEarly)", t)
+                        if let b = s.breaks {
+                            row(tr("Pause fatte", "Breaks taken"), tr("\(b.taken) su \(b.offered)", "\(b.taken) of \(b.offered)"), t)
+                        }
 
                         SectionLabel(text: "Focus", theme: t)
                         row(tr("Oggi", "Today"), Fmt.minutes(s.focusToday), t)
@@ -147,7 +150,7 @@ struct StatsView: View {
         let now = s.thisWeek, prev = s.previousWeek
         SectionLabel(text: tr("Ultimi 7 giorni", "Last 7 days"), theme: t)
         compare(tr("Focus", "Focus"), Fmt.minutes(now.focus),
-                s.hasComparison ? Fmt.delta(now.focus - prev.focus, unit: " min") : nil, t)
+                s.hasComparison ? Fmt.deltaMinutes(now.focus - prev.focus) : nil, t)
         compare(tr("Sessioni", "Sessions"), "\(now.sessions)",
                 s.hasComparison ? Fmt.delta(now.sessions - prev.sessions, unit: "") : nil, t)
         if let r = now.cleanRate {
@@ -272,6 +275,12 @@ struct SettingsView: View {
         }
         .padding(.bottom, 12)
         Hairline(theme: t)
+        toggleRow(tr("Proponi una pausa", "Suggest a break"),
+                  tr("Dopo ogni sessione: 5, 17 o 20 minuti, secondo la durata.",
+                     "After each session: 5, 17 or 20 minutes, depending on its length."), $store.breaksEnabled, t)
+        toggleRow(tr("Apri il pannello alla fine", "Open the panel at the end"),
+                  tr("A fine sessione e a fine pausa, senza rubare la tastiera.",
+                     "When a session or break ends, without taking the keyboard."), $store.openAtEnd, t)
         toggleRow(tr("Tempo nella barra dei menu", "Time in the menu bar"),
                   tr("Solo i minuti, i secondi restano a :00.", "Minutes only, seconds stay at :00."), $store.showTimeInBar, t)
         toggleRow(tr("Suono a fine sessione", "Sound when a session ends"),
@@ -455,10 +464,18 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                Toggle(title, isOn: on)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .tint(t.accent)
+                if Snapshot.active {
+                    // Interruttore disegnato: ImageRenderer non disegna i controlli AppKit.
+                    Capsule().fill(on.wrappedValue ? t.accent : t.ink.opacity(0.15))
+                        .frame(width: 38, height: 22)
+                        .overlay(Circle().fill(.white).shadow(color: .black.opacity(0.2), radius: 1, y: 1)
+                            .padding(2), alignment: on.wrappedValue ? .trailing : .leading)
+                } else {
+                    Toggle(title, isOn: on)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .tint(t.accent)
+                }
             }
             .padding(.vertical, 11)
             Hairline(theme: t)

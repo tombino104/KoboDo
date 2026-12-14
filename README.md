@@ -1,38 +1,70 @@
-# KoboDo
+<h1 align="center">KoboDo</h1>
 
-*[Leggi in italiano](README.it.md)*
+<p align="center">
+  <b>Learn to put your phone down while you study.</b><br>
+  A macOS menu bar app that blocks nothing and works to make itself unnecessary.
+</p>
 
-A macOS menu bar app that helps you **learn to put your phone down** while you study or work. It doesn't block anything.
-The guiding idea: an object that works to make itself unnecessary.
+<p align="center">
+  <a href="https://github.com/tombino104/KoboDo/releases/latest"><b>Download</b></a> ·
+  <a href="#install">Install</a> ·
+  <a href="CHANGELOG.md">What's new</a> ·
+  <a href="README.it.md">Italiano</a>
+</p>
 
-## How it works
+<p align="center"><img src="docs/images/hero.jpg" alt="KoboDo: the start screen, a session in progress, and the statistics, under the menu bar" width="100%"></p>
 
-- **Start.** Pick a length (Short 25 min, Medium 52, Long 90), put your phone away, then drag the stone into the basin.
-- **During.** Open the panel to see how much time is left, as a closing ring, a rising fill or a bar (you choose in Settings). The menu bar icon shows the stone resting in the basin. If you like, it can also show the minutes left (`24:00`).
-- **Ending early.** Only on purpose: hold the button for two seconds. No penalty.
-- **End.** A dot appears on the menu bar icon. One factual question: *did you touch your phone?* Yes or no.
-- **Statistics.** Only outside sessions, and only things actually measured:
-  - The last 7 days compared with the 7 before.
-  - Phone-free sessions.
-  - Focus per day, month and in total.
-  - Average and longest session.
-  - Results per length.
-  - Your best time of day.
-  - How long it takes you to start (goal: under 2 minutes).
-  - If you turn it on, how many times you switched apps.
-  - No streaks to defend.
+## How a session goes
 
-Sessions survive quitting, crashes, restarts and sleep. If a session ended while KoboDo wasn't running, the question waits for you.
+**1 · Start.** Pick a length, put your phone away, and drag the stone into the basin. The gesture is the promise.
 
-## Features
+| | Session | Break after |
+|---|---|---|
+| Short | 25 min | 5 min |
+| Medium | 52 min | 17 min |
+| Long | 90 min | 20 min |
 
-- A Liquid Glass panel on macOS 26 and later (a translucent material on earlier versions), with themes in a single JSON file.
-- Optional **Focus mode** through Shortcuts: KoboDo runs a shortcut you choose when a session starts and when it ends.
-- Optional **global keyboard shortcut** to open the panel. The default is ⌥⌘K and you can change it.
-- **Trackpad feedback** when the stone reaches the basin (Force Touch trackpads).
-- **Export** to CSV, and **back up and restore** your data as JSON.
-- **English and Italian.** By default it follows your system language, and you can switch in Settings.
-- Starts at login if you want it to.
+**2 · During.** The panel stays out of the way. Open it to see the time left, drawn the way you prefer: a closing ring, a rising fill or a bar. To end early, hold the button for two seconds. There is no penalty.
+
+<p align="center"><img src="docs/images/indicators.jpg" alt="The three time-left indicators: ring, fill and bar" width="100%"></p>
+
+**3 · End, and a break.** When time is up, the panel opens by itself, without taking your keyboard. One factual question: *did you touch your phone?* Then KoboDo suggests a break that fits the session you just did. Start it or skip it. When the break is over, the panel opens again so you know.
+
+<p align="center"><img src="docs/images/ending.jpg" alt="End of a session: the question, the break offer, the break timer" width="100%"></p>
+
+If you'd rather nothing opened by itself, turn off **Open the panel at the end** in Settings. The menu bar icon still tells you where you are:
+
+<p align="center"><img src="docs/images/menubar.png" alt="Menu bar icon states: ready, in a session, done, on a break" width="80%"></p>
+
+## Statistics, without streaks
+
+Only outside sessions, and only things that were actually measured. There are no streaks to defend.
+
+- The last 7 days compared with the 7 before: focus, sessions, phone-free rate.
+- Phone-free sessions, and how many breaks you actually took.
+- Focus per day, per month and in total; your average and longest session.
+- Results per length, and your best time of day.
+- How long it takes you to start (the goal is under 2 minutes).
+- If you turn it on, how many times you switched apps.
+
+<p align="center"><img src="docs/images/stats-settings.jpg" alt="The statistics and the settings" width="72%"></p>
+
+## Themes
+
+Paper, Sage and Night, or **System**, which follows light and dark mode. Every color lives in one JSON file, and you can add your own.
+
+<p align="center"><img src="docs/images/themes.jpg" alt="The Paper, Sage and Night themes" width="100%"></p>
+
+## Everything else
+
+- **Liquid Glass** on macOS 26 and later, with a translucent material on earlier versions.
+- **Sessions survive** quitting, crashes, restarts and sleep. If a session ended while KoboDo was closed, the question waits for you.
+- **Focus mode** through Shortcuts, if you want it: KoboDo runs a shortcut you choose when a session starts and when it ends.
+- **A global keyboard shortcut** to open the panel, off by default. It is ⌥⌘K and you can change it.
+- **Trackpad feedback** when the stone reaches the basin.
+- **Export** to CSV, and **back up and restore** as JSON. Nothing leaves your Mac.
+- **English and Italian.** It follows your system, or you can choose.
+- **Starts at login**, if you want it to.
 
 ## Install
 
@@ -98,7 +130,7 @@ open build/KoboDo.app
 
 Without full Xcode, SwiftUI macros (`@State` and others) are not available. The code uses `ObservableObject` and `@Published` instead.
 
-`build/KoboDo.app/Contents/MacOS/KoboDo --snapshot <folder>` saves PNGs of the main screens, for checking layout. ImageRenderer does not draw glass, so it is missing from those images.
+`build/KoboDo.app/Contents/MacOS/KoboDo --snapshot <folder>` renders the README images, in English and Italian. It uses sample data and a separate preferences domain, so your own sessions and settings are never touched. ImageRenderer cannot draw real glass, so in those images it is imitated.
 
 ## Releases
 

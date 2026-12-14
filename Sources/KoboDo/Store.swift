@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 /// Preferenza booleana salvata in UserDefaults, con un valore di default.
 private func pref(_ key: String, _ def: Bool) -> Bool {
-    UserDefaults.standard.object(forKey: key) as? Bool ?? def
+    Prefs.d.object(forKey: key) as? Bool ?? def
 }
 
 @MainActor
@@ -14,9 +14,9 @@ final class Store: ObservableObject {
     @Published private(set) var records: [SessionRecord] = []
     @Published private(set) var progress: Double = 0
     // Stato della UI (niente @State: i macro SwiftUI richiedono Xcode completo)
-    @Published var screen: Screen = UserDefaults.standard.bool(forKey: "onboarded") ? .home : .welcome
-    @Published var mode: Mode = Mode(rawValue: UserDefaults.standard.string(forKey: "mode") ?? "") ?? .breve {
-        didSet { UserDefaults.standard.set(mode.rawValue, forKey: "mode") }
+    @Published var screen: Screen = Prefs.d.bool(forKey: "onboarded") ? .home : .welcome
+    @Published var mode: Mode = Mode(rawValue: Prefs.d.string(forKey: "mode") ?? "") ?? .breve {
+        didSet { Prefs.d.set(mode.rawValue, forKey: "mode") }
     }
     @Published private(set) var remainingMinutes: Int?
     @Published var launchAtLogin = false
@@ -34,46 +34,54 @@ final class Store: ObservableObject {
     // MARK: Impostazioni
 
     @Published var language: Lang = Lang.stored {
-        didSet { UserDefaults.standard.set(language.rawValue, forKey: "language") }
+        didSet { Prefs.d.set(language.rawValue, forKey: "language") }
     }
-    @Published var indicator: Indicator = Indicator(rawValue: UserDefaults.standard.string(forKey: "indicator") ?? "") ?? .ring {
-        didSet { UserDefaults.standard.set(indicator.rawValue, forKey: "indicator") }
+    @Published var indicator: Indicator = Indicator(rawValue: Prefs.d.string(forKey: "indicator") ?? "") ?? .ring {
+        didSet { Prefs.d.set(indicator.rawValue, forKey: "indicator") }
     }
     /// Finestra di vetro: la carta lascia passare un po' di quello che c'è dietro.
     @Published var glassWindow = pref("glassWindow", true) {
-        didSet { UserDefaults.standard.set(glassWindow, forKey: "glassWindow") }
+        didSet { Prefs.d.set(glassWindow, forKey: "glassWindow") }
     }
     @Published var showTimeInBar = pref("showTimeInBar", false) {
-        didSet { UserDefaults.standard.set(showTimeInBar, forKey: "showTimeInBar") }
+        didSet { Prefs.d.set(showTimeInBar, forKey: "showTimeInBar") }
     }
     @Published var soundEnabled = pref("soundEnabled", false) {
-        didSet { UserDefaults.standard.set(soundEnabled, forKey: "soundEnabled") }
+        didSet { Prefs.d.set(soundEnabled, forKey: "soundEnabled") }
+    }
+    /// Dopo ogni sessione propone una pausa della durata giusta.
+    @Published var breaksEnabled = pref("breaksEnabled", true) {
+        didSet { Prefs.d.set(breaksEnabled, forKey: "breaksEnabled") }
+    }
+    /// A fine sessione (e a fine pausa) il pannello si apre da solo.
+    @Published var openAtEnd = pref("openAtEnd", true) {
+        didSet { Prefs.d.set(openAtEnd, forKey: "openAtEnd") }
     }
     @Published var haptics = pref("haptics", true) {
-        didSet { UserDefaults.standard.set(haptics, forKey: "haptics") }
+        didSet { Prefs.d.set(haptics, forKey: "haptics") }
     }
     /// Opzionale, spento di default, tutto in locale: conta i cambi di app durante la sessione.
     @Published var trackSwitches = pref("trackSwitches", false) {
-        didSet { UserDefaults.standard.set(trackSwitches, forKey: "trackSwitches") }
+        didSet { Prefs.d.set(trackSwitches, forKey: "trackSwitches") }
     }
     // Concentrazione tramite Comandi Rapidi
     @Published var focusEnabled = pref("focusEnabled", false) {
-        didSet { UserDefaults.standard.set(focusEnabled, forKey: "focusEnabled"); if focusEnabled { loadShortcuts() } }
+        didSet { Prefs.d.set(focusEnabled, forKey: "focusEnabled"); if focusEnabled { loadShortcuts() } }
     }
-    @Published var focusStart = UserDefaults.standard.string(forKey: "focusStart") ?? "" {
-        didSet { UserDefaults.standard.set(focusStart, forKey: "focusStart") }
+    @Published var focusStart = Prefs.d.string(forKey: "focusStart") ?? "" {
+        didSet { Prefs.d.set(focusStart, forKey: "focusStart") }
     }
-    @Published var focusEnd = UserDefaults.standard.string(forKey: "focusEnd") ?? "" {
-        didSet { UserDefaults.standard.set(focusEnd, forKey: "focusEnd") }
+    @Published var focusEnd = Prefs.d.string(forKey: "focusEnd") ?? "" {
+        didSet { Prefs.d.set(focusEnd, forKey: "focusEnd") }
     }
     @Published private(set) var shortcutNames: [String] = []
     // Scorciatoia globale
     @Published var hotkeyEnabled = pref("hotkeyEnabled", false) {
-        didSet { UserDefaults.standard.set(hotkeyEnabled, forKey: "hotkeyEnabled"); applyHotkey() }
+        didSet { Prefs.d.set(hotkeyEnabled, forKey: "hotkeyEnabled"); applyHotkey() }
     }
-    @Published private(set) var hotkeyCode: UInt32 = UInt32(UserDefaults.standard.object(forKey: "hotkeyCode") as? Int ?? 40) // K
-    @Published private(set) var hotkeyMods: UInt32 = UInt32(UserDefaults.standard.object(forKey: "hotkeyMods") as? Int ?? 2304) // ⌥⌘
-    @Published private(set) var hotkeyKey: String = UserDefaults.standard.string(forKey: "hotkeyKey") ?? "K"
+    @Published private(set) var hotkeyCode: UInt32 = UInt32(Prefs.d.object(forKey: "hotkeyCode") as? Int ?? 40) // K
+    @Published private(set) var hotkeyMods: UInt32 = UInt32(Prefs.d.object(forKey: "hotkeyMods") as? Int ?? 2304) // ⌥⌘
+    @Published private(set) var hotkeyKey: String = Prefs.d.string(forKey: "hotkeyKey") ?? "K"
     @Published var recordingHotkey = false {
         didSet { recordingHotkey ? startRecording() : stopRecording() }
     }
@@ -95,14 +103,17 @@ final class Store: ObservableObject {
     private let activeURL: URL
 
     init() {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("KoboDo", isDirectory: true)
+        let base = Snapshot.active
+            ? FileManager.default.temporaryDirectory.appendingPathComponent("KoboDo-snapshot-\(UUID().uuidString)", isDirectory: true)
+            : FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("KoboDo", isDirectory: true)
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         fileURL = base.appendingPathComponent("sessions.json")
         activeURL = base.appendingPathComponent("active.json")
         launchAtLogin = SMAppService.mainApp.status == .enabled
         load()
         restoreActive()
+        if Snapshot.active { return }
         applyHotkey()
         if focusEnabled { loadShortcuts() }
         // Dopo lo stop il Mac può aver superato la fine: si ricontrolla subito.
@@ -175,7 +186,7 @@ final class Store: ObservableObject {
 
     func finishWelcome(launchAtLogin on: Bool) {
         setLaunchAtLogin(on)
-        UserDefaults.standard.set(true, forKey: "onboarded")
+        Prefs.d.set(true, forKey: "onboarded")
         screen = .home
     }
 
@@ -207,11 +218,9 @@ final class Store: ObservableObject {
         if focusEnabled { Shortcuts.run(focusStart) }
     }
 
-    /// Solo per le istantanee: una sessione a metà, senza timer né file.
-    func debugRun() {
-        let now = Date()
-        phase = .running(start: now.addingTimeInterval(-11 * 60), end: now.addingTimeInterval(14 * 60), mode: .breve)
-    }
+    /// Solo per le istantanee: dati e fasi finti, senza timer né file.
+    func demo(records: [SessionRecord]) { self.records = records }
+    func demo(phase: Phase) { self.phase = phase }
 
     /// Chiusura anticipata: gesto deliberato, nessuna punizione.
     func endEarly() {
@@ -228,12 +237,52 @@ final class Store: ObservableObject {
 
     func answer(touchedPhone: Bool) {
         guard case let .awaitingAnswer(start, mode) = phase else { return }
-        append(SessionRecord(start: start, mode: mode, focusedMinutes: mode.minutes, completed: true,
-                             touchedPhone: touchedPhone, startDelay: pendingDelay, appSwitches: pendingSwitches))
+        let r = SessionRecord(start: start, mode: mode, focusedMinutes: mode.minutes, completed: true,
+                              touchedPhone: touchedPhone, startDelay: pendingDelay, appSwitches: pendingSwitches)
+        append(r)
         pendingSwitches = nil
+        clearActive()
+        if breaksEnabled {
+            phase = .breakOffer(mode: mode, record: r.id)
+        } else {
+            phase = .idle
+            screen = .home
+        }
+    }
+
+    // MARK: - Pausa
+
+    func startBreak() {
+        guard case let .breakOffer(mode, id) = phase else { return }
+        mark(id, tookBreak: true)
+        let now = Date()
+        let end = now.addingTimeInterval(TimeInterval(mode.breakMinutes * 60))
+        phase = .resting(start: now, end: end, record: id)
+        remainingMinutes = mode.breakMinutes
+        schedule(end: end)
+        saveActive()
+    }
+
+    func skipBreak() {
+        guard case let .breakOffer(_, id) = phase else { return }
+        mark(id, tookBreak: false)
+        phase = .idle
+        screen = .home
+    }
+
+    /// Fine della pausa, a tempo o perché la chiudi tu.
+    func endBreak() {
+        guard case .resting = phase else { return }
+        stopTimers()
         phase = .idle
         screen = .home
         clearActive()
+    }
+
+    private func mark(_ id: UUID, tookBreak: Bool) {
+        guard let i = records.firstIndex(where: { $0.id == id }) else { return }
+        records[i].tookBreak = tookBreak
+        save()
     }
 
     /// Due timer: uno lento per l'avanzamento, uno esatto per la fine.
@@ -253,20 +302,34 @@ final class Store: ObservableObject {
     }
 
     private func tick() {
-        guard case let .running(start, end, mode) = phase else { return }
         let now = Date()
-        if now >= end {
-            stopTimers()
-            progress = 1
-            pendingSwitches = finishSwitchCounting()
-            phase = .awaitingAnswer(start: start, mode: mode)
-            saveActive()
-            if soundEnabled { NSSound(named: "Tink")?.play() }
-            if focusEnabled { Shortcuts.run(focusEnd) }
-        } else {
-            progress = now.timeIntervalSince(start) / end.timeIntervalSince(start)
-            let m = Int(ceil(end.timeIntervalSince(now) / 60))
-            if m != remainingMinutes { remainingMinutes = m }
+        switch phase {
+        case let .running(start, end, mode):
+            if now >= end {
+                stopTimers()
+                progress = 1
+                pendingSwitches = finishSwitchCounting()
+                phase = .awaitingAnswer(start: start, mode: mode)
+                saveActive()
+                if soundEnabled { NSSound(named: "Tink")?.play() }
+                if focusEnabled { Shortcuts.run(focusEnd) }
+                if openAtEnd { PanelController.shared?.present() }
+            } else {
+                progress = now.timeIntervalSince(start) / end.timeIntervalSince(start)
+                let m = Int(ceil(end.timeIntervalSince(now) / 60))
+                if m != remainingMinutes { remainingMinutes = m }
+            }
+        case let .resting(_, end, _):
+            if now >= end {
+                endBreak()
+                if soundEnabled { NSSound(named: "Glass")?.play() }
+                if openAtEnd { PanelController.shared?.present() }
+            } else {
+                let m = Int(ceil(end.timeIntervalSince(now) / 60))
+                if m != remainingMinutes { remainingMinutes = m }
+            }
+        default:
+            break
         }
     }
 
@@ -307,9 +370,9 @@ final class Store: ObservableObject {
             self.hotkeyCode = UInt32(e.keyCode)
             self.hotkeyMods = mods
             self.hotkeyKey = (e.charactersIgnoringModifiers ?? "?").uppercased()
-            UserDefaults.standard.set(Int(self.hotkeyCode), forKey: "hotkeyCode")
-            UserDefaults.standard.set(Int(self.hotkeyMods), forKey: "hotkeyMods")
-            UserDefaults.standard.set(self.hotkeyKey, forKey: "hotkeyKey")
+            Prefs.d.set(Int(self.hotkeyCode), forKey: "hotkeyCode")
+            Prefs.d.set(Int(self.hotkeyMods), forKey: "hotkeyMods")
+            Prefs.d.set(self.hotkeyKey, forKey: "hotkeyKey")
             self.recordingHotkey = false
             return nil
         }
@@ -357,7 +420,10 @@ final class Store: ObservableObject {
     private func saveActive() {
         let a: ActiveSession
         switch phase {
-        case .idle: clearActive(); return
+        case .idle, .breakOffer: clearActive(); return
+        case let .resting(start, end, id):
+            a = ActiveSession(start: start, end: end, mode: .breve, awaitingAnswer: false,
+                              startDelay: nil, appSwitches: nil, restingRecord: id)
         case let .running(start, end, mode):
             a = ActiveSession(start: start, end: end, mode: mode, awaitingAnswer: false,
                               startDelay: pendingDelay, appSwitches: switchObserver != nil ? switchCount : nil)
@@ -376,6 +442,16 @@ final class Store: ObservableObject {
     private func restoreActive() {
         guard let data = try? Data(contentsOf: activeURL),
               let a = try? Self.decoder.decode(ActiveSession.self, from: data) else { return }
+        if let id = a.restingRecord {
+            if Date() < a.end {
+                phase = .resting(start: a.start, end: a.end, record: id)
+                schedule(end: a.end)
+                tick()
+            } else {
+                clearActive()
+            }
+            return
+        }
         pendingDelay = a.startDelay
         if a.awaitingAnswer || Date() >= a.end {
             pendingSwitches = a.appSwitches
@@ -394,13 +470,14 @@ final class Store: ObservableObject {
 
     /// CSV con una riga per sessione: si apre in Numbers o Excel.
     func exportCSV() {
-        var lines = ["start,mode,planned_minutes,focused_minutes,completed,touched_phone,start_delay_seconds,app_switches"]
+        var lines = ["start,mode,planned_minutes,focused_minutes,completed,touched_phone,start_delay_seconds,app_switches,took_break"]
         let iso = ISO8601DateFormatter()
         for r in records.sorted(by: { $0.start < $1.start }) {
             let touched = r.touchedPhone.map { $0 ? "yes" : "no" } ?? ""
             let delay = r.startDelay.map { String(Int($0.rounded())) } ?? ""
             let sw = r.appSwitches.map(String.init) ?? ""
-            lines.append("\(iso.string(from: r.start)),\(r.mode.rawValue),\(r.mode.minutes),\(r.focusedMinutes),\(r.completed ? "yes" : "no"),\(touched),\(delay),\(sw)")
+            let br = r.tookBreak.map { $0 ? "yes" : "no" } ?? ""
+            lines.append("\(iso.string(from: r.start)),\(r.mode.rawValue),\(r.mode.minutes),\(r.focusedMinutes),\(r.completed ? "yes" : "no"),\(touched),\(delay),\(sw),\(br)")
         }
         let data = Data((lines.joined(separator: "\n") + "\n").utf8)
         savePanel(name: "KoboDo-\(Self.day()).csv", type: .commaSeparatedText, data: data,

@@ -120,11 +120,18 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel.isVisible ? close() : open()
     }
 
-    func open() {
+    /// A fine sessione o pausa: il pannello compare senza prendere la tastiera, così non interrompe
+    /// quello che stai scrivendo. Un clic altrove lo chiude.
+    func present() {
+        guard !panel.isVisible else { return }
+        open(takeKey: false)
+    }
+
+    func open(takeKey: Bool = true) {
         position()
         store.panelOpened()
         panel.alphaValue = 0
-        panel.makeKeyAndOrderFront(nil)
+        if takeKey { panel.makeKeyAndOrderFront(nil) } else { panel.orderFrontRegardless() }
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.18
             panel.animator().alphaValue = 1
@@ -206,13 +213,14 @@ struct StatusLabel: View {
         switch store.phase {
         case .idle: return .idle
         case .running: return .running
-        case .awaitingAnswer: return .done
+        case .awaitingAnswer, .breakOffer: return .done
+        case .resting: return .resting
         }
     }
 }
 
 enum StatusIcon {
-    enum State: Hashable { case idle, running, done }
+    enum State: Hashable { case idle, running, done, resting }
 
     private static var cache: [State: NSImage] = [:]
 
@@ -237,6 +245,10 @@ enum StatusIcon {
             case .running:
                 // Il sasso è posato.
                 NSBezierPath(ovalIn: NSRect(x: 5.8, y: 3.6, width: 6.4, height: 6.4)).fill()
+            case .resting:
+                // Pausa: il sasso è fuori dalla conca, accanto, a riposare.
+                let stone = NSBezierPath(ovalIn: NSRect(x: 6.2, y: 10.6, width: 5.6, height: 5.6))
+                stone.fill()
             case .done:
                 NSBezierPath(ovalIn: NSRect(x: 5.8, y: 3.6, width: 6.4, height: 6.4)).fill()
                 // Un punto in alto: c'è una domanda che ti aspetta.

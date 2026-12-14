@@ -7,7 +7,7 @@ enum Lang: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     static var stored: Lang {
-        Lang(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .system
+        Lang(rawValue: Prefs.d.string(forKey: "language") ?? "") ?? .system
     }
 
     /// Lingua effettiva, mai `.system`.
@@ -33,4 +33,9 @@ enum Lang: String, CaseIterable, Identifiable {
 /// Ogni testo è scritto in due lingue, una accanto all'altra: niente chiavi da tenere allineate.
 func tr(_ it: String, _ en: String) -> String {
     Lang.current == .it ? it : en
+}
+
+/// Preferenze. Nelle istantanee di sviluppo si usa un dominio a parte, per non toccare quelle vere.
+enum Prefs {
+    nonisolated(unsafe) static var d: UserDefaults = .standard
 }

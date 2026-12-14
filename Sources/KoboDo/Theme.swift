@@ -81,7 +81,7 @@ struct ThemeFile: Codable {
 final class ThemeStore: ObservableObject {
     @Published private(set) var themes: [Theme] = [Theme.emergency]
     @Published var selectedID: String {
-        didSet { UserDefaults.standard.set(selectedID, forKey: "themeID") }
+        didSet { Prefs.d.set(selectedID, forKey: "themeID") }
     }
     @Published private(set) var system: SystemRule?
     /// Errore di lettura di un themes.json: si mostra nelle impostazioni invece di tacere.
@@ -97,7 +97,7 @@ final class ThemeStore: ObservableObject {
     }
 
     init() {
-        selectedID = UserDefaults.standard.string(forKey: "themeID") ?? ""
+        selectedID = Prefs.d.string(forKey: "themeID") ?? ""
         reload()
         // Il tema "Sistema" segue chiaro/scuro di macOS.
         appearanceObserver = DistributedNotificationCenter.default().addObserver(
@@ -211,7 +211,15 @@ struct GlassControl<S: InsettableShape>: ViewModifier {
                            startPoint: .top, endPoint: .bottom),
             lineWidth: 1)
             .allowsHitTesting(false)
-        if #available(macOS 26.0, *) {
+        if Snapshot.active {
+            // ImageRenderer non disegna il vetro: qui lo si imita con riempimento, luce e ombra.
+            content
+                .background(shape.fill(LinearGradient(colors: [Color.white.opacity(theme.isDark ? 0.16 : 0.55),
+                                                               Color.white.opacity(theme.isDark ? 0.06 : 0.22)],
+                                                      startPoint: .top, endPoint: .bottom)))
+                .background(shape.fill(Color.black.opacity(theme.isDark ? 0.25 : 0.06)).blur(radius: 6).offset(y: 3))
+                .overlay(rim)
+        } else if #available(macOS 26.0, *) {
             let g = Glass.regular.tint(Color(hex: theme.glass.fill))
             content
                 .glassEffect(interactive ? g.interactive() : g, in: shape)

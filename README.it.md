@@ -1,38 +1,70 @@
-# KoboDo
+<h1 align="center">KoboDo</h1>
 
-*[Read in English](README.md)*
+<p align="center">
+  <b>Impara a staccarti dal telefono mentre studi.</b><br>
+  Un'app per la barra dei menu di macOS che non blocca niente e lavora per diventare inutile.
+</p>
 
-Un'app per la barra dei menu di macOS che ti aiuta a **imparare a staccarti dal telefono** mentre studi o lavori. Non blocca niente.
-Idea guida: un oggetto che lavora per diventare inutile.
+<p align="center">
+  <a href="https://github.com/tombino104/KoboDo/releases/latest"><b>Scarica</b></a> ·
+  <a href="#installare">Installare</a> ·
+  <a href="CHANGELOG.md">Novità</a> ·
+  <a href="README.md">English</a>
+</p>
 
-## Come funziona
+<p align="center"><img src="docs/images/hero.it.jpg" alt="KoboDo: la schermata iniziale, una sessione in corso e le statistiche, sotto la barra dei menu" width="100%"></p>
 
-- **Inizio.** Scegli la durata (Breve 25 min, Medio 52, Lungo 90), metti via il telefono e trascina il sasso nella conca.
-- **Durante.** Aprendo il pannello vedi quanto manca, come anello che si chiude, riempimento o barra (lo scegli nelle Impostazioni). L'icona nella barra dei menu mostra il sasso posato nella conca. Se vuoi, mostra anche i minuti rimasti (`24:00`).
-- **Chiusura anticipata.** Solo di proposito: tieni premuto il pulsante per due secondi. Nessuna penalità.
-- **Fine.** Sull'icona compare un punto. Una sola domanda, fattuale: *hai toccato il telefono?* Sì o no.
-- **Statistiche.** Solo fuori dalle sessioni, e solo cose misurate davvero:
-  - Gli ultimi 7 giorni confrontati con i 7 precedenti.
-  - Le sessioni senza telefono.
-  - Il focus al giorno, al mese e in totale.
-  - La sessione media e la più lunga.
-  - I risultati per durata.
-  - La fascia oraria migliore.
-  - Il tempo che ci metti a iniziare (obiettivo: sotto i 2 minuti).
-  - Se lo attivi, quante volte cambi app.
-  - Nessuna serie da difendere.
+## Com'è una sessione
 
-La sessione sopravvive a chiusure, crash, riavvii e stop. Se è finita mentre KoboDo era chiusa, la domanda ti aspetta.
+**1 · Inizio.** Scegli la durata, metti via il telefono e trascina il sasso nella conca. Il gesto è la promessa.
 
-## Funzioni
+| | Sessione | Pausa dopo |
+|---|---|---|
+| Breve | 25 min | 5 min |
+| Medio | 52 min | 17 min |
+| Lungo | 90 min | 20 min |
 
-- Pannello in Liquid Glass su macOS 26 e successivi (materiale traslucido sulle versioni precedenti), con i temi in un solo file JSON.
-- **Concentrazione** opzionale con i Comandi Rapidi: KoboDo esegue un comando a tua scelta all'inizio e alla fine della sessione.
-- **Scorciatoia da tastiera globale** opzionale per aprire il pannello. Di default è ⌥⌘K e si può cambiare.
-- **Vibrazione del trackpad** quando il sasso entra nella conca (trackpad Force Touch).
-- **Esportazione** in CSV, **backup e ripristino** dei dati in JSON.
-- **Italiano e inglese.** Di default segue la lingua del sistema, e puoi cambiarla nelle Impostazioni.
-- Avvio all'accesso, se lo vuoi.
+**2 · Durante.** Il pannello non disturba. Aprilo per vedere quanto manca, nel modo che preferisci: un anello che si chiude, un riempimento che sale o una barra. Per chiudere prima, tieni premuto il pulsante per due secondi. Nessuna penalità.
+
+<p align="center"><img src="docs/images/indicators.it.jpg" alt="I tre indicatori del tempo rimasto: anello, riempimento e barra" width="100%"></p>
+
+**3 · Fine, e una pausa.** Allo scadere il pannello si apre da solo, senza prenderti la tastiera. Una sola domanda, fattuale: *hai toccato il telefono?* Poi KoboDo ti propone una pausa adatta alla sessione appena fatta. La inizi o la salti. Quando la pausa finisce, il pannello si riapre per avvisarti.
+
+<p align="center"><img src="docs/images/ending.it.jpg" alt="Fine sessione: la domanda, la proposta di pausa, il timer della pausa" width="100%"></p>
+
+Se preferisci che non si apra niente da solo, disattiva **Apri il pannello alla fine** nelle Impostazioni. L'icona nella barra dei menu ti dice comunque a che punto sei:
+
+<p align="center"><img src="docs/images/menubar.it.png" alt="Stati dell'icona nella barra dei menu: pronta, in sessione, finita, in pausa" width="80%"></p>
+
+## Statistiche, senza serie
+
+Solo fuori dalle sessioni, e solo cose misurate davvero. Nessuna serie da difendere.
+
+- Gli ultimi 7 giorni confrontati con i 7 precedenti: focus, sessioni, percentuale senza telefono.
+- Le sessioni senza telefono, e quante pause hai fatto davvero.
+- Il focus al giorno, al mese e in totale; la sessione media e la più lunga.
+- I risultati per durata, e la fascia oraria migliore.
+- Il tempo che ci metti a iniziare (l'obiettivo è sotto i 2 minuti).
+- Se lo attivi, quante volte cambi app.
+
+<p align="center"><img src="docs/images/stats-settings.it.jpg" alt="Le statistiche e le impostazioni" width="72%"></p>
+
+## Temi
+
+Carta, Salvia e Notte, oppure **Sistema**, che segue la modalità chiara e scura. Tutti i colori stanno in un solo file JSON, e puoi aggiungere i tuoi.
+
+<p align="center"><img src="docs/images/themes.it.jpg" alt="I temi Carta, Salvia e Notte" width="100%"></p>
+
+## Tutto il resto
+
+- **Liquid Glass** su macOS 26 e successivi, con un materiale traslucido sulle versioni precedenti.
+- **La sessione sopravvive** a chiusure, crash, riavvii e stop. Se è finita mentre KoboDo era chiusa, la domanda ti aspetta.
+- **Concentrazione** con i Comandi Rapidi, se la vuoi: KoboDo esegue un comando a tua scelta all'inizio e alla fine della sessione.
+- **Una scorciatoia da tastiera globale** per aprire il pannello, spenta di default. È ⌥⌘K e puoi cambiarla.
+- **Vibrazione del trackpad** quando il sasso entra nella conca.
+- **Esportazione** in CSV, **backup e ripristino** in JSON. Niente lascia il tuo Mac.
+- **Italiano e inglese.** Segue il sistema, oppure scegli tu.
+- **Avvio all'accesso**, se lo vuoi.
 
 ## Installare
 
@@ -98,7 +130,7 @@ open build/KoboDo.app
 
 Senza Xcode completo i macro di SwiftUI (`@State` e altri) non sono disponibili. Il codice usa invece `ObservableObject` e `@Published`.
 
-`build/KoboDo.app/Contents/MacOS/KoboDo --snapshot <cartella>` salva in PNG le schermate principali, per controllare l'impaginazione. ImageRenderer non disegna il vetro, quindi in quelle immagini manca.
+`build/KoboDo.app/Contents/MacOS/KoboDo --snapshot <cartella>` crea le immagini del README, in italiano e in inglese. Usa dati di esempio e preferenze a parte, quindi le tue sessioni e impostazioni non vengono toccate. ImageRenderer non sa disegnare il vetro vero, quindi in quelle immagini è imitato.
 
 ## Licenza
 
