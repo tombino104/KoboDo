@@ -1,15 +1,36 @@
 # Il sito di KoboDo su Odoo
 
-Tutto quello che serve per montare il sito con il Website Builder di Odoo (17 o 18), senza scrivere codice.
+Due strade:
+
+- **A · Pagina animata (consigliata).** Un solo file, `sito-odoo.html`, da incollare in un blocco di codice. Animazioni GSAP, sasso da trascinare, chiaro/scuro graduale, italiano e inglese già dentro.
+- **B · Pagina fatta con i blocchi di Odoo.** Più semplice da modificare dopo, ma senza animazioni. È spiegata dal capitolo 1 in poi.
 
 | File | Cosa contiene |
 |---|---|
-| `texts-en.md` | I testi in inglese, blocco per blocco |
-| `testi-it.md` | Gli stessi testi in italiano |
-| `images/` | Tutte le immagini, già leggere per il web |
-| `anteprima.html` | Come dovrebbe venire la pagina. Aprila nel browser e tienila accanto mentre lavori |
+| `sito-odoo.html` | **Strada A**: tutta la pagina, da incollare in Odoo |
+| `anteprima.html` | La stessa pagina, da aprire nel browser per vederla prima |
+| `texts-en.md`, `testi-it.md` | Strada B: i testi, blocco per blocco |
+| `images/` | Le immagini, già leggere per il web |
 
-Il sito è **una pagina sola**, in inglese, con la traduzione italiana. Si monta prima in inglese e poi si traduce.
+---
+
+## A · La pagina animata
+
+1. **Crea la pagina.** Sito web → Nuova pagina (oppure usa la home) → Modifica.
+2. **Nascondi intestazione e piè di pagina di Odoo.** La pagina ha i suoi, con menu, lingua e tema. Nell'editor, clicca l'intestazione e cerca l'opzione per nasconderla in questa pagina (in Odoo 17/18 si chiama più o meno "Intestazione: visibile/nascosta"; il nome cambia un po' tra versioni). Fai lo stesso con il piè di pagina.
+3. **Aggiungi il blocco di codice.** Dalla scheda Blocchi trascina **Codice incorporato** ("Embed Code"), poi **Modifica codice**. Cancella quello che c'è e incolla **tutto** il contenuto di `sito-odoo.html`. Salva.
+4. **Togli i margini del blocco.** Selezionando la sezione del blocco, porta a zero il padding sopra e sotto, così la pagina parte dal bordo.
+5. **Guarda il risultato da pubblicato.** Esci dall'editor. Dentro l'editor gli script spesso non partono: è normale.
+6. **Lingue.** Non serve configurare niente in Odoo. La pagina parte in inglese e il pulsante EN/IT cambia lingua da solo, ricordando la scelta del visitatore; funziona anche se in Odoo c'è solo l'italiano. Per un link diretto alla versione italiana aggiungi `?lang=it` all'indirizzo.
+7. **SEO e anteprima social:** come al capitolo 5 qui sotto (titolo, descrizione, `og.jpg`).
+
+**Da sapere**
+
+- Le immagini arrivano da GitHub tramite jsDelivr (`cdn.jsdelivr.net/gh/tombino104/KoboDo@main/docs/site/images/`). Se le cambi su GitHub, jsDelivr può metterci fino a qualche giorno ad aggiornarle. Se preferisci caricarle in Odoo, cambia la riga `CDN_IMG` nello script e gli indirizzi `src` delle immagini.
+- I font (Gloock e Hanken Grotesk) sono incorporati nel file: la pagina non chiama Google Fonts, quindi non manda a Google l'IP dei visitatori, che in Europa senza consenso è un problema per il GDPR. Restano esterni solo GSAP e le immagini, entrambi da jsDelivr. Per non avere nessuna richiesta esterna si possono caricare le immagini in Odoo e incorporare anche GSAP (circa 115 KB in più).
+- Il tema chiaro/scuro parte da quello del sistema e ricorda la scelta del visitatore.
+- Chi ha attivato "Riduci movimento" sul suo dispositivo vede la pagina senza animazioni di scorrimento.
+- Se Odoo, salvando, toglie lo `<script>` dal blocco (alcune configurazioni lo fanno per sicurezza), la pagina resta leggibile ma ferma. In quel caso dimmelo e la adattiamo.
 
 ---
 

@@ -7,7 +7,7 @@ Links: **Download** always goes to `https://github.com/tombino104/KoboDo/release
 
 ## 0 · Page settings (SEO)
 
-- **Page title:** KoboDo: learn to put your phone down while you study
+- **Page title:** KoboDo, the useless app: study without your phone
 - **Description:** A Mac menu bar app that blocks nothing. Put your phone away, drag a stone, answer one honest question. It works to make itself unnecessary.
 - **Social image:** `og.jpg`
 - **Favicon:** `favicon.png`
@@ -26,9 +26,9 @@ Links: **Download** always goes to `https://github.com/tombino104/KoboDo/release
 
 **Kicker:** For Mac · Free for personal use
 
-# Learn to put your phone down while you study.
+# The useless app.
 
-A menu bar app that blocks nothing, rewards nothing, and works to make itself unnecessary.
+KoboDo is a menu bar app for Mac that helps you study without your phone. It blocks nothing, rewards nothing, and works until you don't need it any more.
 
 - Button: **Download for Mac**
 - Small line under the button: macOS 14 or later · English and Italian

@@ -7,7 +7,7 @@ Link: **Scarica** porta sempre a `https://github.com/tombino104/KoboDo/releases/
 
 ## 0 · Impostazioni della pagina (SEO)
 
-- **Titolo della pagina:** KoboDo: impara a staccarti dal telefono mentre studi
+- **Titolo della pagina:** KoboDo, l'app inutile: studia senza telefono
 - **Descrizione:** Un'app per la barra dei menu del Mac che non blocca niente. Metti via il telefono, trascina un sasso, rispondi a una domanda onesta. Lavora per diventare inutile.
 - **Immagine social:** `og.it.jpg`
 - **Favicon:** `favicon.png`
@@ -26,9 +26,9 @@ Link: **Scarica** porta sempre a `https://github.com/tombino104/KoboDo/releases/
 
 **Sopratitolo:** Per Mac · Gratis per uso personale
 
-# Impara a staccarti dal telefono mentre studi.
+# L'app inutile.
 
-Un'app per la barra dei menu che non blocca niente, non premia niente e lavora per diventare inutile.
+KoboDo è un'app per la barra dei menu del Mac che ti aiuta a studiare senza telefono. Non blocca niente, non premia niente, e lavora finché non ti serve più.
 
 - Pulsante: **Scarica per Mac**
 - Riga piccola sotto il pulsante: macOS 14 o successivo · Italiano e inglese
